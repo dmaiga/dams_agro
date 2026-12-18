@@ -1,0 +1,54 @@
+# Conventions DAMS Agro
+
+> Profil : DevOps et Architecte applicatif. Régime : vivant (mis à jour dans le même commit que le code concerné).
+
+## Paramètres du projet
+Configuration choisie au démarrage, pas l'état du projet.
+- Langue du code : mixte (noms de domaine en français, structure Django en anglais). Les documents Markdown gardent leurs accents.
+- Vocabulaire du propriétaire : le même que dans `dams` (`data`, `architecture`, `audits`) ; français avec accents dans les documents, sans diacritiques dans les noms de fichiers. Dans les écrans, « envoi » plutôt que « cession ».
+- Stack : Django 5.2, Django REST Framework, SQLite (configuration PostgreSQL présente mais commentée), `requests`, WhiteNoise.
+- Lecteurs de la documentation : les agents de code entre les sessions et le propriétaire (à confirmer).
+- Niveau : léger. Type de projet, criticité : à renseigner.
+- Hébergement par environnement : à renseigner.
+- Données personnelles : oui (comptes et agents : nom, téléphone). API exposée : oui (lecture pour `dams`, écriture des engagements par clé API). Tâches asynchrones : aucune. Réplication : non.
+- Palier de supervision : à renseigner.
+
+## Objectif
+Tenir la vérité du champ (cultures, récoltes, argent du champ) et transmettre à DAMS Distribution ce qu'elle doit connaître, sans écriture comptable entre les deux sociétés. Le détail métier va dans [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md).
+
+## Socle technique
+- Configuration 12-factor : secrets et paramètres hors du code, démarrage refusé si une valeur obligatoire manque.
+- Logs structurés en JSON, endpoint /health public minimal.
+- Si Django : modèle User personnalisé défini avant la première migration.
+- Si API exposée : versionnée (/api/v1/), schéma OpenAPI généré par le backend.
+- UUID pour les identifiants exposés, dates en UTC au format ISO 8601.
+- Monolithe organisé par domaines métier tant que le besoin de séparer n'est pas démontré.
+
+## Stockage et fichiers
+- Zones distinctes : assets statiques, médias publics, fichiers privés.
+- Jamais de pièce d'identité ni d'export sensible dans une zone publique.
+- Contrôles à l'ingestion (type, taille, nom) avant tout enregistrement.
+
+## Code
+- La logique métier vit dans des services explicites, pas dans les vues, templates ni serializers.
+- Les écritures liées sont atomiques. Les contraintes critiques sont garanties en base quand le moteur le permet.
+- Une règle n'existe qu'à un endroit. Pas d'abstraction sans besoin actuel.
+- Docstrings sans historique ni date : le pourquoi d'une décision va dans JOURNAL_DECISIONS.md.
+- Les invariants propres à une app (corrections d'opérations, cessions sans écriture comptable) sont dans son `APP_<NOM>.md`.
+
+## Git
+- Un commit par changement logique, message court à l'impératif.
+- Une branche par lot, fusionnée dans la branche de base puis supprimée.
+- Jamais --no-verify. Aucun commit automatique : seul l'utilisateur ou la règle du projet le déclenche.
+
+## Qualité minimale
+- Tester les règles métier, permissions, transactions et contraintes de concurrence.
+- Contrôles en local, sans GitHub Actions : suite complète verte et lint propre (ruff si Python) avant tout push, hook de commit actif.
+- Aucun secret ni donnée personnelle réelle dans le dépôt.
+- Règle métier ambiguë : la rendre visible et demander une décision plutôt que l'inventer.
+
+## Règles promues
+Règles issues du journal d'incidents (3 occurrences, ou première occurrence si sécurité ou perte de données). Chaque règle : énoncé sans date, lien vers l'entrée du journal.
+
+## Hors de ce fichier
+Règles métier et rôles : [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md). Régimes et journaux : skill regles-docs. Historique et état : [ROADMAP.md](../docs/ROADMAP.md) et [JOURNAL_DECISIONS.md](../docs/JOURNAL_DECISIONS.md).
