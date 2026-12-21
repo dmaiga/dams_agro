@@ -7,7 +7,7 @@ Constats et détails : [audit du 18/12/2026](audits/AUDIT_2026-12-18.md). Décis
 Ordre de traitement : chaque étape se termine (code, tests, documentation des deux dépôts) avant la suivante. Une case « décision » se tranche avec le propriétaire avant de coder.
 
 ## En cours
-Étape 2, opérations : code fait des deux côtés le 21/12/2026 (branches `feat/operations-etape2`, à fusionner). Étape 1 terminée et fusionnée. Prochaine : étape 3 (saisie sur téléphone, maquettes dans `docs/design/maquette/`).
+Étapes 1 et 2 terminées et fusionnées le 21/12/2026. Prochaine : étape 3, interface téléphone d'après les maquettes (décisions en tête de l'étape).
 
 ## Étape 1 — Cession informative (relie les deux applications)
 - [x] `dams` : lots de « Champ DAMS » (société du groupe) hors dettes, lots à payer, factures attendues et signaux ; paiement refusé ; prix gardé pour la marge
@@ -32,17 +32,18 @@ Ordre de traitement : chaque étape se termine (code, tests, documentation des d
 - [x] Totaux en simples sommes, identiques entre le web et `/api/dashboard/` (fin du double comptage)
 - [x] Contrôle de rôle sur toutes les vues `finance` ; tests de `finance`
 
-## Étape 3 — Saisie sur téléphone
-- [ ] Décision : les superviseurs (gens du champ) saisissent-ils les ventes ?
-- [ ] Un bouton « + » : Vente, Dépense, Achat ; peu de champs, date du jour par défaut, total affiché pendant la saisie
-- [ ] Liste groupée par jour ; toucher une ligne pour l'ouvrir et la modifier
-- [ ] Vente rattachée à un produit ; quantité vendue du produit calculée à partir des ventes, plus tapée à la main
+## Étape 3 — Interface téléphone (PWA), d'après `docs/design/maquette/` (décisions du 21/12/2026)
+Sans la partie cultures, sans unité affichée, sans stock ni répartition entre les agents. Effort estimé : 10 jours.
+- [x] Argent payé par la distribution pour le champ : catégorie de dépense « Engagé pour CHAMP » dans `dams`, sans remboursement (engagements inchangés)
+- [ ] 3.0 Socle PWA (2,5 j) : Tailwind + DaisyUI construits comme dans `dams` (thème Antarès), gabarit téléphone avec barre du bas par rôle et menu « Plus », messages, manifeste, service worker limité à la coque, page hors ligne
+- [ ] 3.1 Responsable technique (2 j) : accueil « À faire » (rapport du jour), agents (liste, ajout, modification), rapport du jour, liste et détail des rapports
+- [ ] 3.2 Ventes (2,5 j) : liste de produits unique (`ProduitAgricole`, remplie à partir des ventes existantes, nouveau produit possible), vente sur un écran (produit, prix unitaire, quantité, commentaire), liste des ventes, correction (modification avec historique), reprise des 70 ventes en texte libre
+- [ ] 3.3 Reste du financier (3 j) : dépense sur un écran avec les catégories de la production, envois (reprise de l'étape 1), historique, accueil (solde avec l'ajustement, « À faire »), menu « Plus »
 
 ## Étape 4 — Élaguer
-- [ ] Décision : sort des engagements et remboursements existants (règle « pas de remboursement »), des deux côtés
-- [ ] Un seul référentiel produit : récoltes, produits vendables et cessions reliés
-- [ ] Revoir ou retirer : ajustement manuel du solde (`ParametreFinancier`), catégories « les deux » et « stock », répartition par agent (`ProductionAgent`)
-- [ ] Défauts restants : `production_est_equilibree` (attribut inexistant), `stock_restant` sans les quantités offertes, répartition impossible pour le responsable financier, `production_update` sans contrôle du propriétaire
+- [ ] Décision : sort des engagements et remboursements (reportée le 21/12/2026 ; en attendant, dépense « Engagé pour CHAMP » dans `dams`)
+- [ ] Retirer ce qui ne sert pas, après l'étape 3 : opérations de stock, `finance.Produit` et répartition par agent (`ProductionAgent`), jamais utilisés en production (pas de stock du champ, décision du 21/12/2026) ; catégories « les deux » et « stock » ; anciens écrans Bootstrap
+- [ ] App `cultures` : hors périmètre (décision du 21/12/2026), code et données gardés tant que `dams` lit `/api/cultures/`
 
 ## Socle (en parallèle, au fil de l'eau)
 - [ ] Endpoints `/api/` en lecture authentifiés par clé
