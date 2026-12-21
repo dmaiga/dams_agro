@@ -7,6 +7,7 @@ Application Django interne de la société de production (le champ) : cultures e
 - Configuration dans `.env` à la racine : `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DAMS_DISTRIBUTION_API_KEY`, `DAMS_DISTRIBUTION_CESSIONS_URL`, `DAMS_DISTRIBUTION_OUTBOUND_API_KEY`.
 - Lancement local : `python manage.py migrate` puis `python manage.py runserver`.
 - Tests : `python manage.py test`.
+- Styles de l'interface téléphone : `cd theme`, `npm install` une fois, puis `npm run build` après un changement de classes dans un gabarit (le CSS construit est versionné ; le serveur n'a pas besoin de Node).
 
 ## Quel document ouvrir
 
@@ -19,7 +20,7 @@ Application Django interne de la société de production (le champ) : cultures e
 | Retrouver pourquoi on a décidé X | [docs/JOURNAL_DECISIONS.md](docs/JOURNAL_DECISIONS.md) |
 | Voir les erreurs déjà rencontrées | [docs/JOURNAL_INCIDENTS.md](docs/JOURNAL_INCIDENTS.md) |
 | Lire un audit | [docs/audits/](docs/audits/) |
-| Le détail d'une app | `APP_<NOM>.md` à la racine de l'app : [cessions](cessions/APP_CESSIONS.md), [cultures](cultures/APP_CULTURES.md), [engagements](engagements/APP_ENGAGEMENTS.md), [finance](finance/APP_FINANCE.md), [rapports](rapports/APP_RAPPORTS.md), [users](users/APP_USER.md) |
+| Le détail d'une app | `APP_<NOM>.md` à la racine de l'app : [cessions](cessions/APP_CESSIONS.md), [cultures](cultures/APP_CULTURES.md), [engagements](engagements/APP_ENGAGEMENTS.md), [finance](finance/APP_FINANCE.md), [interface](interface/APP_INTERFACE.md), [rapports](rapports/APP_RAPPORTS.md), [users](users/APP_USER.md) |
 
 ## Correspondance avec le skill
 - Arborescence du skill, niveau léger, avec un dossier `docs/audits/` en plus (rapports figés et datés).

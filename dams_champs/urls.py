@@ -18,6 +18,8 @@ from django.contrib import admin
 from django.urls import path, include
 
 from users.views import login_view
+from interface import views_pwa
+from interface.views import accueil
 from finance.api_views import *
 from rapports.api_views import *
 from cultures.api_views import (
@@ -41,6 +43,11 @@ from cessions.api_views import (
 urlpatterns = [
     path('admin/', admin.site.urls ),
     path('', login_view, name='login' ),
+    path('accueil/', accueil, name='accueil'),
+    # PWA : service worker à la racine (portée = tout le site), manifeste, page « hors ligne ». Publiques, sans donnée.
+    path('sw.js', views_pwa.service_worker, name='pwa_service_worker'),
+    path('manifest.webmanifest', views_pwa.manifeste, name='pwa_manifeste'),
+    path('hors-ligne/', views_pwa.hors_ligne, name='pwa_hors_ligne'),
     path('users/', include('users.urls') ),
     path('finance/', include('finance.urls')),
     path('rapports/', include('rapports.urls')),

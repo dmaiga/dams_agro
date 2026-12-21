@@ -1,0 +1,73 @@
+/* Point d'entrée du CSS de DAMS Agro : Tailwind + DaisyUI (thème antares). Composants repris de l'interface des
+   opérations de dams (theme/src/dams.css) pour que les deux applications se ressemblent. La police et les icônes ont
+   leurs propres feuilles dans interface/static/theme/vendor/. */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Interface opérations (base_operations.html) : composants communs, d'après le design system Antarès.
+   Contrôles de 48 px, texte de donnée de 14 px au moins. */
+@layer components {
+  .ops-carte { @apply bg-white border border-[#c2d8e0] rounded-[18px] p-4; }
+  .ops-eyebrow { @apply text-[13px] font-semibold uppercase tracking-[.08em] text-[#a64400]; }
+  .ops-titre { @apply text-[19px] font-bold leading-snug; }
+  .ops-aide { @apply text-sm text-[#4a6372]; }
+  .ops-libelle { @apply block mb-1.5 text-[15px] font-semibold; }
+  .ops-champ { @apply w-full min-h-12 px-3.5 py-3 border border-[#6f8f9d] rounded-xl bg-white text-base text-[#12303d]
+               focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[#0075a1]; }
+  /* Champ date : sur téléphone (Safari surtout), le sélecteur natif impose sa largeur et sort de la carte. */
+  .ops-champ[type="date"], .ops-champ[type="datetime-local"], .ops-champ[type="time"] {
+    @apply block min-w-0 max-w-full appearance-none text-left; }
+  .ops-champ::-webkit-date-and-time-value { @apply text-left; }
+  .ops-bouton { @apply inline-flex items-center justify-center gap-2 min-h-12 px-6 py-3 rounded-[10px] text-base font-semibold
+                border-2 border-[#0075a1] no-underline; }
+  .ops-bouton-principal { @apply ops-bouton bg-[#0075a1] text-white hover:bg-[#086086] disabled:opacity-50 disabled:cursor-not-allowed; }
+  .ops-bouton-secondaire { @apply ops-bouton bg-white text-[#005a7d] hover:bg-[#eaf3f6]; }
+  .ops-pastille { @apply inline-block whitespace-nowrap rounded-full px-3 py-0.5 text-[13px] font-semibold; }
+  .ops-ok { @apply bg-[#e3f3ea] text-[#1f7a4d]; }
+  .ops-attention { @apply bg-[#fce3cc] text-[#a64400]; }
+  .ops-info { @apply bg-[#e3eef2] text-[#005a7d]; }
+  .ops-neutre { @apply bg-[#eaeef0] text-[#4a6372]; }
+
+  /* Liste avec recherche (core/static/core/searchable-select.js) à la taille des champs des opérations */
+  .ops .ss-btn { @apply min-h-12 px-3.5 text-base rounded-xl border-[#6f8f9d]; }
+  .ops .ss-input { @apply min-h-11 text-base; }
+  .ops .ss-list li { @apply py-2.5 text-base; }
+}
+
+/* Interface opérations : champs rendus par les formulaires Django (widgets aux classes form-control, form-select,
+   form-check-input) et tableaux sur ordinateur. */
+@layer components {
+  .ops .form-control, .ops .form-select { @apply ops-champ; }
+  .ops textarea.form-control { @apply min-h-[6rem]; }
+  .ops .form-check-input[type="checkbox"] { @apply checkbox checkbox-primary; }
+  .ops .errorlist { @apply mt-1 text-sm text-[#b3261e]; }
+  .ops-tableau { @apply w-full text-[15px] border-collapse; }
+  .ops-tableau th { @apply text-left text-sm font-semibold text-[#4a6372] px-3 py-2 border-b border-[#c2d8e0] bg-[#eaf3f6]; }
+  .ops-tableau td { @apply px-3 py-2.5 border-b border-[#c2d8e0] align-middle; }
+  .ops-tableau .nombre { @apply text-right whitespace-nowrap; }
+  .ops-tableau tr.groupe td { @apply bg-[#e3eef2] font-bold text-[#005a7d]; }
+  .ops-onglet { @apply inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full border text-[15px] font-semibold bg-white border-[#c2d8e0] text-[#12303d]; }
+  .ops-onglet-actif { @apply bg-[#005a7d] border-[#005a7d] text-white; }
+}
+
+/* Volet repliable : le chevron (.ops-chevron dans le summary) dit qu'il se déplie, et se retourne une fois ouvert. */
+@layer components {
+  .ops-chevron { @apply transition-transform duration-200; }
+  details[open] > summary .ops-chevron { @apply rotate-180; }
+  summary.list-none::-webkit-details-marker { display: none; }
+}
+
+/* Un élément masqué par l'attribut hidden le reste, même avec une classe d'affichage (flex, grid…). */
+@layer base {
+  .ops [hidden] { display: none !important; }
+}
+
+/* Formulaire Django sans classes sur ses widgets : <form class="ops-formulaire"> leur donne le style des opérations. */
+@layer components {
+  .ops-formulaire input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+  .ops-formulaire select, .ops-formulaire textarea { @apply ops-champ; }
+  .ops-formulaire input[type="file"] { @apply ops-champ py-2.5; }
+  .ops-formulaire input[type="checkbox"] { @apply checkbox checkbox-primary; }
+}

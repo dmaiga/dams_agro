@@ -1,0 +1,30 @@
+{% extends "base_operations.html" %}
+
+{% block title %}Accueil – DAMS Agro{% endblock %}
+{% block page_title %}Bonjour, {{ request.user.first_name|default:request.user.full_name }}{% endblock %}
+
+{% block content %}
+<section class="mb-3">
+    <h2 class="ops-titre mb-2">À faire aujourd'hui</h2>
+    {% if rapport_du_jour %}
+    <a href="{% url 'rapport_detail' rapport_du_jour.pk %}" class="ops-carte flex items-start justify-between gap-2">
+        <span><b>Rapport du jour</b><span class="block text-[15px] mt-1">Le rapport du {{ aujourdhui|date:"d/m/Y" }} est écrit.</span></span>
+        <span class="ops-pastille ops-ok">Fait</span>
+    </a>
+    {% else %}
+    <div class="ops-carte">
+        <div class="flex items-start justify-between gap-2"><b>Rapport du jour</b><span class="ops-pastille ops-attention">À faire</span></div>
+        <p class="text-[15px] mt-1">Vous n'avez pas encore écrit le rapport du {{ aujourdhui|date:"d/m/Y" }}.</p>
+        <a href="{% url 'rapport_create' %}" class="ops-bouton-principal w-full mt-3">Écrire le rapport</a>
+    </div>
+    {% endif %}
+</section>
+
+<section>
+    <h2 class="ops-titre mb-2">Actions rapides</h2>
+    <div class="grid grid-cols-2 gap-2">
+        <a href="{% url 'rapport_create' %}" class="ops-bouton-secondaire flex-col !px-2"><i class="fa-solid fa-pen" aria-hidden="true"></i>Écrire un rapport</a>
+        <a href="{% url 'agent_list' %}" class="ops-bouton-secondaire flex-col !px-2"><i class="fa-solid fa-users" aria-hidden="true"></i>Mes agents</a>
+    </div>
+</section>
+{% endblock %}

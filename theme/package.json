@@ -1,0 +1,16 @@
+{
+  "name": "dams-agro-theme",
+  "private": true,
+  "description": "Construction du CSS de DAMS Agro (Tailwind 3, DaisyUI 4, thème Antarès, mêmes versions que dams) et copie des ressources servies en local. Node sert au poste de développement seulement ; le résultat est versionné dans interface/static/theme/.",
+  "scripts": {
+    "build": "npm run vendor && tailwindcss -c tailwind.config.js -i src/agro.css -o ../interface/static/theme/agro.css --minify",
+    "watch": "tailwindcss -c tailwind.config.js -i src/agro.css -o ../interface/static/theme/agro.css --watch",
+    "vendor": "node copier-ressources.js"
+  },
+  "devDependencies": {
+    "@fontsource/hanken-grotesk": "^5.0.0",
+    "@fortawesome/fontawesome-free": "6.5.2",
+    "daisyui": "4.12.10",
+    "tailwindcss": "3.4.17"
+  }
+}

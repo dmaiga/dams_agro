@@ -1,0 +1,42 @@
+{% extends "base_operations.html" %}
+{% load humanize %}
+
+{% block title %}Accueil – DAMS Agro{% endblock %}
+{% block page_title %}Bonjour, {{ request.user.first_name|default:request.user.full_name }}{% endblock %}
+
+{% block content %}
+<section class="ops-carte mb-3">
+    <p class="ops-aide">Solde du champ</p>
+    <p class="text-3xl font-bold {% if solde < 0 %}text-[#b3261e]{% endif %}">{{ solde|floatformat:0|intcomma }} F</p>
+    <div class="grid grid-cols-2 gap-3 mt-3">
+        <div><p class="ops-aide">Argent entré</p><p class="text-lg font-bold">{{ entre|floatformat:0|intcomma }} F</p></div>
+        <div><p class="ops-aide">Argent sorti</p><p class="text-lg font-bold">{{ sorti|floatformat:0|intcomma }} F</p></div>
+    </div>
+</section>
+
+<section class="mb-3">
+    <h2 class="ops-titre mb-2">À faire aujourd'hui</h2>
+    <ul class="flex flex-col gap-2">
+        {% for envoi in envois_en_echec %}
+        <li class="ops-carte">
+            <div class="flex items-start justify-between gap-2">
+                <b>Envoi en échec</b><span class="ops-pastille ops-attention">En échec</span>
+            </div>
+            <p class="text-[15px] mt-1">{{ envoi.produit.nom }}, {{ envoi.quantite|floatformat:"-2" }} : {{ envoi.derniere_erreur|default:"non transmis." }}</p>
+            <a href="{% url 'cession_list' %}" class="ops-bouton-secondaire w-full mt-3">Voir et renvoyer</a>
+        </li>
+        {% empty %}
+        <li class="ops-carte ops-aide">Rien à faire pour l'instant.</li>
+        {% endfor %}
+    </ul>
+</section>
+
+<section>
+    <h2 class="ops-titre mb-2">Actions rapides</h2>
+    <div class="grid grid-cols-3 gap-2">
+        <a href="{% url 'revenue_create' %}" class="ops-bouton-principal flex-col !px-2"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>Vente</a>
+        <a href="{% url 'expense_create' %}" class="ops-bouton-secondaire flex-col !px-2"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i>Dépense</a>
+        <a href="{% url 'cession_create' %}" class="ops-bouton-secondaire flex-col !px-2"><i class="fa-solid fa-truck" aria-hidden="true"></i>Envoi</a>
+    </div>
+</section>
+{% endblock %}

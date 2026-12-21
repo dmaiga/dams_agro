@@ -15,7 +15,7 @@ from users.models import Agent
 def login_view(request):
 
     if request.user.is_authenticated:
-        return redirect('operation_list')
+        return redirect('accueil')
 
     form = LoginForm()
 
@@ -39,10 +39,8 @@ def login_view(request):
 
                 login(request, user)
 
-                if request.user.est_superviseur:
-                    return redirect('rapport_list')
-            
-                return redirect('operation_list')
+                # Accueil de l'interface téléphone, selon le rôle (interface/views.py).
+                return redirect('accueil')
 
             messages.error(
                 request,

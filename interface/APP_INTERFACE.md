@@ -1,0 +1,55 @@
+# App : `interface`
+
+## Rôle
+
+Interface téléphone de DAMS Agro (étape 3 de la [feuille de route](../docs/ROADMAP.md)) : une PWA au thème Antarès,
+avec Tailwind et DaisyUI, reprise de l'interface des opérations de `dams` (`../dams/core/templates/base_operations.html`)
+pour que les deux applications se ressemblent. Écrans de référence : `docs/design/maquette/`, sans la partie cultures ni
+le stock (décisions du 21/12/2026).
+
+Les pages migrent lot par lot (3.1 responsable technique, 3.2 ventes, 3.3 reste du financier). Tant qu'une page n'est
+pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`).
+
+## Socle (lot 3.0)
+
+- **Gabarit** `templates/base_operations.html` : menu latéral sur ordinateur, barre du bas sur téléphone (entrées du
+  rôle puis « Plus »), menu « Plus » en feuille qui monte du bas, messages en toasts, bandeau « nouvelle version ».
+  Blocs : `title`, `eyebrow` (rôle par défaut), `page_title`, `actions`, `content`, `scripts`. Une page qui l'étend
+  n'emploie aucune classe Bootstrap et n'affiche pas les messages elle-même.
+- **Menu** `services/menu.py` : une seule source, par `type_user`.
+  - Responsable financier (`finance`) : Accueil, Ventes, Dépenses, Envois ; « Plus » : Catégories.
+  - Responsable technique (`superviseur`) : Accueil, Rapports, Agents.
+  - Autre compte : pas de menu.
+  Une entrée peut porter un `compteur` (pastille, repris sur « Plus »).
+- **Accueil** `views.accueil` (`/accueil/`, page d'arrivée après la connexion) :
+  - financier : solde du champ (revenus − dépenses + ajustement interne, sans le détailler ; décision du 21/12/2026),
+    argent entré et sorti, « À faire » (envois en échec), actions rapides Vente, Dépense, Envoi ;
+  - technique : « À faire » (rapport du jour à écrire, ou fait), actions rapides ;
+  - autre compte : renvoyé vers la liste des opérations.
+- **PWA** `views_pwa.py` : manifeste (`/manifest.webmanifest`), service worker à la racine (`/sw.js`), page
+  « hors ligne » (`/hors-ligne/`). Publiques, sans donnée. Seule la coque (`COQUE` : CSS, police, icônes, scripts) est
+  en cache ; **jamais une page avec des données** (téléphones partagés). La version du cache est l'empreinte de la
+  coque : un déploiement qui la change affiche « nouvelle version ». La déconnexion vide le cache (`pwa.js`).
+- **Balises** `templatetags/interface.py` : `{% menu_operations as menu %}`, `{% static_v 'chemin' %}` (adresse
+  suivie d'une empreinte du contenu).
+- **Scripts** (`static/interface/`, repris de `dams`) : `pwa.js`, `envoi-en-cours.js` (« En cours… » sur tout
+  formulaire POST, pas de double envoi), `voir-plus.js` (`data-voir-plus="10"` et `.js-item`).
+
+## Styles
+
+Construits dans `theme/` (Node sur le poste de développement seulement) : `npm install` une fois, puis `npm run build`
+après tout changement de classes dans un gabarit. Le résultat (`static/theme/agro.css` et `static/theme/vendor/` :
+police Hanken Grotesk, Font Awesome) est **versionné** : le serveur n'a pas besoin de Node. Une classe Tailwind
+ajoutée dans un gabarit n'existe qu'après reconstruction ; écrire les classes en entier, jamais composées à la volée.
+
+Composants communs (`theme/src/agro.css`, mêmes noms que dans `dams`) : `ops-carte`, `ops-titre`, `ops-aide`,
+`ops-libelle`, `ops-champ`, `ops-bouton-principal`, `ops-bouton-secondaire`, `ops-pastille` avec `ops-ok`,
+`ops-attention`, `ops-info`, `ops-neutre`, `ops-tableau`, `ops-onglet`, `ops-formulaire`. Contrôles de 48 px au moins,
+texte de donnée de 14 px au moins.
+
+Les icônes PWA sont pour l'instant celles de `dams`.
+
+## Tests
+
+`interface/tests.py` : arrivée après connexion, accueil de chaque rôle (solde avec ajustement, envoi en échec, rapport
+du jour), menu par rôle, compte sans rôle, PWA publique, coque construite et versionnée.

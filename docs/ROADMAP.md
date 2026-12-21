@@ -35,7 +35,7 @@ Ordre de traitement : chaque étape se termine (code, tests, documentation des d
 ## Étape 3 — Interface téléphone (PWA), d'après `docs/design/maquette/` (décisions du 21/12/2026)
 Sans la partie cultures, sans unité affichée, sans stock ni répartition entre les agents. Effort estimé : 10 jours.
 - [x] Argent payé par la distribution pour le champ : catégorie de dépense « Engagé pour CHAMP » dans `dams`, sans remboursement (engagements inchangés)
-- [ ] 3.0 Socle PWA (2,5 j) : Tailwind + DaisyUI construits comme dans `dams` (thème Antarès), gabarit téléphone avec barre du bas par rôle et menu « Plus », messages, manifeste, service worker limité à la coque, page hors ligne
+- [x] 3.0 Socle PWA (2,5 j) : Tailwind + DaisyUI construits comme dans `dams` (thème Antarès), gabarit téléphone avec barre du bas par rôle et menu « Plus », messages, manifeste, service worker limité à la coque, page hors ligne
 - [ ] 3.1 Responsable technique (2 j) : accueil « À faire » (rapport du jour), agents (liste, ajout, modification), rapport du jour, liste et détail des rapports
 - [ ] 3.2 Ventes (2,5 j) : liste de produits unique (`ProduitAgricole`, remplie à partir des ventes existantes, nouveau produit possible), vente sur un écran (produit, prix unitaire, quantité, commentaire), liste des ventes, correction (modification avec historique), reprise des 70 ventes en texte libre
 - [ ] 3.3 Reste du financier (3 j) : dépense sur un écran avec les catégories de la production, envois (reprise de l'étape 1), historique, accueil (solde avec l'ajustement, « À faire »), menu « Plus »

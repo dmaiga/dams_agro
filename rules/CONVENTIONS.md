@@ -6,7 +6,7 @@
 Configuration choisie au démarrage, pas l'état du projet.
 - Langue du code : mixte (noms de domaine en français, structure Django en anglais). Les documents Markdown gardent leurs accents.
 - Vocabulaire du propriétaire : le même que dans `dams` (`data`, `architecture`, `audits`) ; français avec accents dans les documents, sans diacritiques dans les noms de fichiers. Dans les écrans, « envoi » plutôt que « cession ».
-- Stack : Django 5.2, Django REST Framework, SQLite (configuration PostgreSQL présente mais commentée), `requests`, WhiteNoise.
+- Stack : Django 5.2, Django REST Framework, SQLite (configuration PostgreSQL présente mais commentée), `requests`, WhiteNoise. Interface téléphone : Tailwind 3 + DaisyUI 4 construits dans `theme/` (Node au poste de développement seulement, CSS versionné), PWA ; voir [interface/APP_INTERFACE.md](../interface/APP_INTERFACE.md).
 - Lecteurs de la documentation : les agents de code entre les sessions et le propriétaire (à confirmer).
 - Niveau : léger. Type de projet, criticité : à renseigner.
 - Hébergement par environnement : à renseigner.
