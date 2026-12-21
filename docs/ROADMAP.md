@@ -7,7 +7,7 @@ Constats et détails : [audit du 18/12/2026](audits/AUDIT_2026-12-18.md). Décis
 Ordre de traitement : chaque étape se termine (code, tests, documentation des deux dépôts) avant la suivante. Une case « décision » se tranche avec le propriétaire avant de coder.
 
 ## En cours
-Étapes 1 et 2 terminées et fusionnées le 21/12/2026. Prochaine : étape 3, interface téléphone d'après les maquettes (décisions en tête de l'étape).
+Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 commencée (lot 3.0, socle PWA, fait). Prochain : lot 3.1, rapports du jour et agents du responsable technique.
 
 ## Étape 1 — Cession informative (relie les deux applications)
 - [x] `dams` : lots de « Champ DAMS » (société du groupe) hors dettes, lots à payer, factures attendues et signaux ; paiement refusé ; prix gardé pour la marge
