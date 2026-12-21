@@ -45,7 +45,17 @@
             {% endif %}
         </div>
 
-        <!-- Quantité et Prix Unitaire (Côte à côte sur PC, empilés sur mobile) -->
+        <!-- Montant : suffit pour une dépense -->
+        <div class="mb-3">
+            <label class="form-label small fw-bold text-secondary mb-1">Montant</label>
+            {{ form.amount }}
+            {% if form.amount.errors %}
+            <div class="text-danger small mt-1">{{ form.amount.errors }}</div>
+            {% endif %}
+        </div>
+
+        <!-- Quantité et prix unitaire : facultatifs ; s'ils sont donnés, le montant vaut leur produit -->
+        <p class="small text-muted mb-1">Facultatif : quantité et prix unitaire (le montant est alors calculé).</p>
         <div class="row g-3 mb-3">
             <div class="col-12 col-sm-6">
                 <label class="form-label small fw-bold text-secondary mb-1">Quantité</label>

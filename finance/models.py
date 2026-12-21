@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from django.db import models
 
+from django.conf import settings
+
 from users.models import Agent
 
 class Categorie(models.Model):
@@ -138,15 +140,25 @@ class Operation(models.Model):
         blank=True
     )
 
-    corrects_operation = models.ForeignKey(
-        'self',
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='corrections'
-    )
+    # Montant saisi directement (dépense sans quantité ni prix, opération
+    # générée par un engagement) : sinon il vaut quantité × prix unitaire.
     is_manual_amount = models.BooleanField(
         default=False
+    )
+
+    # Une opération fausse ne se supprime pas : elle s'annule avec un motif,
+    # reste visible et ne compte plus dans les totaux.
+    est_annulee = models.BooleanField(
+        default=False
+    )
+
+    annulee_le = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    motif_annulation = models.TextField(
+        blank=True
     )
 
     created_at = models.DateTimeField(
@@ -181,9 +193,6 @@ class Operation(models.Model):
             ),
         ]
 
-    from decimal import Decimal
-
-
     def save(self, *args, **kwargs):
 
         if not self.is_manual_amount:
@@ -193,7 +202,6 @@ class Operation(models.Model):
             unit_price = self.unit_price or Decimal('0')
 
             self.amount = quantity * unit_price
-        
 
         super().save(*args, **kwargs)
 
@@ -201,22 +209,66 @@ class Operation(models.Model):
         return self.label
 
     @property
-    def is_correction(self):
-        return self.corrects_operation is not None
+    def est_generee(self):
+        """Opération créée par un engagement : elle se gère depuis l'engagement, pas ici."""
+        return self.engagement_origine.exists() or self.remboursement_origine.exists()
 
-    @property
-    def real_amount(self):
 
-        latest_correction = (
-            self.corrections
-            .order_by('-created_at')
-            .first()
-        )
+class HistoriqueOperation(models.Model):
+    """
+    Trace d'une modification ou d'une annulation d'opération : qui, quand,
+    valeurs avant et après, motif. Une opération se corrige en la modifiant ;
+    cet historique remplace les anciennes opérations de correction.
+    """
 
-        if latest_correction:
-            return latest_correction.amount
+    MODIFICATION = 'modification'
+    ANNULATION = 'annulation'
 
-        return self.amount
+    ACTION_CHOICES = (
+        (MODIFICATION, 'Modification'),
+        (ANNULATION, 'Annulation'),
+    )
+
+    operation = models.ForeignKey(
+        Operation,
+        on_delete=models.CASCADE,
+        related_name='historique'
+    )
+
+    action = models.CharField(
+        max_length=20,
+        choices=ACTION_CHOICES
+    )
+
+    utilisateur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='+'
+    )
+
+    avant = models.JSONField(
+        default=dict
+    )
+
+    apres = models.JSONField(
+        default=dict
+    )
+
+    motif = models.TextField(
+        blank=True
+    )
+
+    date_action = models.DateTimeField()
+
+    class Meta:
+        ordering = ['-date_action', '-id']
+        verbose_name = "Historique d'une opération"
+        verbose_name_plural = "Historique des opérations"
+
+    def __str__(self):
+        return f"{self.get_action_display()} — {self.operation}"
 
 
 class Produit(models.Model):

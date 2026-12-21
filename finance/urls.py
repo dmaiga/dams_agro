@@ -32,7 +32,9 @@ urlpatterns = [
     ),
     path('<int:pk>/',operation_detail,name='operation_detail' ),
 
-    path('<int:pk>/correct/', operation_correct,name='operation_correct' ),
+    path('<int:pk>/modifier/', operation_update, name='operation_update'),
+
+    path('<int:pk>/annuler/', operation_annuler, name='operation_annuler'),
 
     path('categories/', category_list, name='category_list' ),
 

@@ -9,6 +9,7 @@ from django.urls import reverse
 from cessions.models import Cession, ProduitAgricole
 from cessions.services import annuler_cession, construire_payload, transmettre_cession
 from finance.models import Operation
+from finance.services import totaux
 from users.models import User
 
 URL_DAMS = 'https://dams-distribution.example/api/cessions/'
@@ -58,15 +59,7 @@ class CessionModelTests(TestCase):
 
     def test_creation_ne_modifie_pas_le_solde(self):
         def solde_actuel():
-            revenus = sum(
-                op.real_amount for op in Operation.objects.all()
-                if op.operation_type == 'revenu'
-            )
-            depenses = sum(
-                op.real_amount for op in Operation.objects.all()
-                if op.operation_type in ('depense', 'stock')
-            )
-            return revenus - depenses
+            return totaux(Operation.objects.all())['resultat']
 
         solde_avant = solde_actuel()
         self._creer_cession()

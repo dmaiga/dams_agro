@@ -7,7 +7,7 @@ Constats et détails : [audit du 18/12/2026](audits/AUDIT_2026-12-18.md). Décis
 Ordre de traitement : chaque étape se termine (code, tests, documentation des deux dépôts) avant la suivante. Une case « décision » se tranche avec le propriétaire avant de coder.
 
 ## En cours
-Étape 1, cession : terminée le 21/12/2026 dans le code des deux dépôts (branches `feat/cession-etape1`, à fusionner). Prochaine : étape 2.
+Étape 2, opérations : code fait des deux côtés le 21/12/2026 (branches `feat/operations-etape2`, à fusionner). Étape 1 terminée et fusionnée. Prochaine : étape 3 (saisie sur téléphone, maquettes dans `docs/design/maquette/`).
 
 ## Étape 1 — Cession informative (relie les deux applications)
 - [x] `dams` : lots de « Champ DAMS » (société du groupe) hors dettes, lots à payer, factures attendues et signaux ; paiement refusé ; prix gardé pour la marge
@@ -21,12 +21,16 @@ Ordre de traitement : chaque étape se termine (code, tests, documentation des d
 - [x] Produit relié une fois pour toutes : correspondance « Produits du champ » dans `dams`, produit nouveau créé « à classer » (décision du 21/12/2026) ; le champ crée un nouveau produit depuis le formulaire d'envoi
 
 ## Étape 2 — Opérations simples à corriger (décision du 21/12/2026)
-- [ ] Décision : `dams_agro` a-t-il des données réelles en production ? (fixe la migration des corrections existantes)
-- [ ] Une opération se modifie (quantité, prix, date, libellé), montant toujours recalculé, historique de chaque modification
-- [ ] Annulation avec motif, ligne gardée et barrée ; suppression de `corrects_operation`, `CorrectionForm`, `real_amount`
-- [ ] Migration : chaque correction existante reportée dans son opération d'origine et inscrite à l'historique
-- [ ] Totaux en simples sommes, identiques entre le web et `/api/dashboard/` (fin du double comptage)
-- [ ] Contrôle de rôle sur toutes les vues `finance` ; tests de `finance`
+- [x] Données de production évaluées le 21/12/2026 (SQLite, 181 opérations, 3 corrections, aucune opération de stock ni engagement)
+- [x] Opération n° 73 « Vente de maïs » : montant corrigé de 21 000 gardé avec la quantité 127, prix unitaire inconnu (décision du 21/12/2026)
+- [x] Données : les transports n° 96 et n° 114 passent de revenus à dépenses (décision du 21/12/2026)
+- [x] Une dépense se saisit par son montant, quantité et prix facultatifs (décision du 21/12/2026)
+- [x] L'ajustement du solde n'est plus exposé à `dams` par l'API (décision du 21/12/2026) ; il reste dans l'admin Django, pour le seul superadministrateur
+- [x] Une opération se modifie (quantité, prix, date, libellé), montant toujours recalculé, historique de chaque modification
+- [x] Annulation avec motif, ligne gardée et barrée ; suppression de `corrects_operation`, `CorrectionForm`, `real_amount`
+- [x] Migration : chaque correction existante reportée dans son opération d'origine et inscrite à l'historique
+- [x] Totaux en simples sommes, identiques entre le web et `/api/dashboard/` (fin du double comptage)
+- [x] Contrôle de rôle sur toutes les vues `finance` ; tests de `finance`
 
 ## Étape 3 — Saisie sur téléphone
 - [ ] Décision : les superviseurs (gens du champ) saisissent-ils les ventes ?

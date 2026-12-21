@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from finance.models import (
     Categorie,
+    HistoriqueOperation,
     Operation,
     Produit,
     ProductionAgent
@@ -21,75 +22,55 @@ class CategorieSerializer(serializers.ModelSerializer):
         fields = ['id', 'nom', 'usage_type']
 
 # =========================
-# CORRECTIONS
-# =========================
-
-class CorrectionSerializer(serializers.ModelSerializer):
-    """
-    Sérialiseur simplifié pour afficher les détails des corrections (issues du modèle Operation).
-    Utilisé généralement comme champ imbriqué dans d'autres sérialiseurs.
-    """
-    class Meta:
-        model = Operation
-        fields = ['id', 'amount', 'note', 'created_at']
-
-# =========================
 # OPERATIONS
 # =========================
+# Contrat lu par `dams` (analyse_champ) : une opération a un seul montant ;
+# elle se corrige en la modifiant (historique) et s'annule avec un motif.
+# Décision du 21/12/2026.
+
+class HistoriqueOperationSerializer(serializers.ModelSerializer):
+
+    action_display = serializers.CharField(source='get_action_display', read_only=True)
+
+    class Meta:
+        model = HistoriqueOperation
+        fields = ['action', 'action_display', 'date_action', 'avant', 'apres', 'motif']
+
+
 class OperationSerializer(serializers.ModelSerializer):
     categorie_nom = serializers.CharField(
         source='categorie.nom',
         read_only=True,
         default='-'
     )
-    montant_initial = serializers.DecimalField(
+    montant = serializers.DecimalField(
         source='amount',
         max_digits=12,
         decimal_places=2,
         read_only=True
     )
-    montant_reel = serializers.SerializerMethodField()
-    montant_ecart = serializers.SerializerMethodField()
-    is_corrected = serializers.SerializerMethodField()
+    est_modifiee = serializers.SerializerMethodField()
+
     class Meta:
         model = Operation
         fields = [
             'id',
-
             'operation_type',
-
             'categorie',
-
             'categorie_nom',
-
             'label',
-            
             'quantity',
-
-            'montant_initial',
-
-            'montant_reel',
-
-            'montant_ecart',
-
-            'is_corrected',
-
+            'montant',
+            'est_modifiee',
+            'est_annulee',
             'operation_date',
         ]
 
-    def get_is_corrected(self, obj):
-
-        return obj.corrections.exists()
-
-    def get_montant_ecart(self, obj):
-
-        return obj.real_amount - obj.amount
-    
-    def get_montant_reel(self,obj):
-        return obj.real_amount
+    def get_est_modifiee(self, obj):
+        return any(h.action == HistoriqueOperation.MODIFICATION for h in obj.historique.all())
 
 
-class OperationDetailSerializer( serializers.ModelSerializer):
+class OperationDetailSerializer(OperationSerializer):
 
     categorie_nom = serializers.CharField(
         source='categorie.nom',
@@ -97,71 +78,20 @@ class OperationDetailSerializer( serializers.ModelSerializer):
         default='Non catégorisé'
     )
 
-    montant_initial = serializers.DecimalField(
-        source='amount',
-        max_digits=12,
-        decimal_places=2,
-        read_only=True
-    )
-
-    montant_reel = serializers.SerializerMethodField()
-
-    montant_ecart = serializers.SerializerMethodField()
-
-    is_corrected = serializers.SerializerMethodField()
-
-    corrections = CorrectionSerializer(
+    historique = HistoriqueOperationSerializer(
         many=True,
         read_only=True
     )
 
-    class Meta:
-
-        model = Operation
-
-        fields = [
-
-            'id',
-
-            'operation_type',
-
-            'categorie',
-
-            'categorie_nom',
-
-            'label',
-
-            'quantity',
-
+    class Meta(OperationSerializer.Meta):
+        fields = OperationSerializer.Meta.fields + [
             'unit_price',
-
-            'montant_initial',
-
-            'montant_reel',
-
-            'montant_ecart',
-
-            'is_corrected',
-
-            'operation_date',
-
             'note',
-
+            'annulee_le',
+            'motif_annulation',
             'created_at',
-
-            'corrections',
+            'historique',
         ]
-
-    def get_is_corrected(self, obj):
-
-        return obj.corrections.exists()
-
-    def get_montant_ecart(self, obj):
-
-        return obj.real_amount - obj.amount
-    
-    def get_montant_reel(self,obj):
-        return obj.real_amount
 
 
 # =========================
@@ -212,7 +142,7 @@ class ProduitSerializer(serializers.ModelSerializer):
     """
     categorie_nom = serializers.CharField(source='operation_stock.categorie.nom', read_only=True)
     operation_date = serializers.DateField(source='operation_stock.operation_date', read_only=True)
-    montant_achat = serializers.ReadOnlyField(source='operation_stock.real_amount')
+    montant_achat = serializers.ReadOnlyField(source='operation_stock.amount')
     
     stock_restant = serializers.ReadOnlyField()
     quantite_attachee_totale = serializers.ReadOnlyField()

@@ -5,6 +5,21 @@ from django.db.models import Q
 from users.models import Agent
 
 class BaseOperationForm(forms.ModelForm):
+    """
+    Champs communs d'une opération. Le même formulaire sert à la saisie et à
+    la modification (une opération se corrige en la modifiant, avec un
+    historique : voir finance/services.py) ; `motif` n'est lu qu'en
+    modification.
+    """
+
+    motif = forms.CharField(
+        required=False,
+        label="Pourquoi cette modification ?",
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'ex. erreur de prix',
+        }),
+    )
 
     class Meta:
 
@@ -18,6 +33,16 @@ class BaseOperationForm(forms.ModelForm):
             'operation_date',
             'note',
         ]
+
+        labels = {
+            'categorie': 'Catégorie',
+            'label': 'Libellé',
+            'quantity': 'Quantité',
+            'unit_price': 'Prix unitaire',
+            'amount': 'Montant',
+            'operation_date': 'Date',
+            'note': 'Note',
+        }
 
         widgets = {
 
@@ -37,6 +62,7 @@ class BaseOperationForm(forms.ModelForm):
                 attrs={
                     'class': 'form-control',
                     'step': '0.01',
+                    'inputmode': 'decimal',
                 }
             ),
 
@@ -44,6 +70,15 @@ class BaseOperationForm(forms.ModelForm):
                 attrs={
                     'class': 'form-control',
                     'step': '0.01',
+                    'inputmode': 'decimal',
+                }
+            ),
+
+            'amount': forms.NumberInput(
+                attrs={
+                    'class': 'form-control',
+                    'step': '0.01',
+                    'inputmode': 'decimal',
                 }
             ),
 
@@ -51,45 +86,29 @@ class BaseOperationForm(forms.ModelForm):
                 attrs={
                     'class': 'form-control',
                     'type': 'date',
-                }
+                },
+                format='%Y-%m-%d',
             ),
 
             'note': forms.Textarea(
                 attrs={
                     'class': 'form-control',
-                    'rows': 4,
+                    'rows': 3,
                 }
             ),
         }
 
-class RevenueForm(BaseOperationForm):
+    TYPE = None
+
+    def _positif(self, champ, libelle):
+        valeur = self.cleaned_data.get(champ)
+        if valeur is not None and valeur <= 0:
+            self.add_error(champ, f"{libelle} doit être supérieur à zéro.")
 
     def clean(self):
-
         cleaned_data = super().clean()
-
-        quantity = cleaned_data.get(
-            'quantity'
-        )
-
-        unit_price = cleaned_data.get(
-            'unit_price'
-        )
-
-        if quantity is None:
-
-            self.add_error(
-                'quantity',
-                'La quantité est obligatoire.'
-            )
-
-        if unit_price is None:
-
-            self.add_error(
-                'unit_price',
-                'Le prix unitaire est obligatoire.'
-            )
-
+        self._positif('quantity', 'La quantité')
+        self._positif('unit_price', 'Le prix unitaire')
         return cleaned_data
 
     def save(self, commit=True):
@@ -98,108 +117,102 @@ class RevenueForm(BaseOperationForm):
             commit=False
         )
 
-        instance.operation_type = 'revenu'
+        instance.operation_type = self.TYPE
 
         if commit:
             instance.save()
 
         return instance
 
-class ExpenseForm(BaseOperationForm):
 
+class RevenueForm(BaseOperationForm):
+    """Une vente : quantité × prix unitaire, tous deux obligatoires."""
+
+    TYPE = 'revenu'
 
     def clean(self):
 
         cleaned_data = super().clean()
 
-        categorie = cleaned_data.get(
-            'categorie'
-        )
+        if cleaned_data.get('quantity') is None:
+            self.add_error('quantity', 'La quantité est obligatoire.')
 
-        quantity = cleaned_data.get(
-            'quantity'
-        )
-
-        unit_price = cleaned_data.get(
-            'unit_price'
-        )
-
-        if not categorie:
-
-            self.add_error(
-                'categorie',
-                'La catégorie est obligatoire.'
-            )
-
-        if quantity is None:
-
-            self.add_error(
-                'quantity',
-                'La quantité est obligatoire.'
-            )
-
-        if unit_price is None:
-
-            self.add_error(
-                'unit_price',
-                'Le prix unitaire est obligatoire.'
-            )
+        if cleaned_data.get('unit_price') is None:
+            self.add_error('unit_price', 'Le prix unitaire est obligatoire.')
 
         return cleaned_data
+
+    def save(self, commit=True):
+        self.instance.is_manual_amount = False
+        return super().save(commit=commit)
+
+
+class ExpenseForm(BaseOperationForm):
+    """
+    Une dépense se saisit par son montant (décision du 21/12/2026). Quantité
+    et prix unitaire sont facultatifs : s'ils sont tous deux donnés, le
+    montant vaut leur produit.
+    """
+
+    TYPE = 'depense'
+
+    class Meta(BaseOperationForm.Meta):
+        fields = BaseOperationForm.Meta.fields + ['amount']
 
     def __init__(self, *args, **kwargs):
 
         super().__init__(*args, **kwargs)
 
-        self.fields[
-            'categorie'
-        ].queryset = Categorie.objects.filter(
+        self.fields['categorie'].queryset = Categorie.objects.filter(
             Q(usage_type='depense')
             |
             Q(usage_type='both')
         )
-
-    def save(self, commit=True):
-
-        instance = super().save(
-            commit=False
-        )
-
-        instance.operation_type = 'depense'
-
-        if commit:
-            instance.save()
-
-        return instance
-
-class StockForm(BaseOperationForm):
-
+        self.fields['amount'].required = False
 
     def clean(self):
 
         cleaned_data = super().clean()
 
-        quantity = cleaned_data.get(
-            'quantity'
-        )
+        quantite = cleaned_data.get('quantity')
+        prix = cleaned_data.get('unit_price')
+        montant = cleaned_data.get('amount')
 
-        unit_price = cleaned_data.get(
-            'unit_price'
-        )
+        if not cleaned_data.get('categorie'):
+            self.add_error('categorie', 'La catégorie est obligatoire.')
 
-        if quantity is None:
-
+        if (quantite is None) != (prix is None):
             self.add_error(
-                'quantity',
-                'La quantité est obligatoire.'
+                'unit_price' if prix is None else 'quantity',
+                'Donnez la quantité et le prix unitaire ensemble, ou seulement le montant.'
             )
+        elif quantite is None and montant is None:
+            self.add_error('amount', 'Le montant est obligatoire.')
+        elif quantite is None and montant is not None and montant <= 0:
+            self.add_error('amount', 'Le montant doit être supérieur à zéro.')
 
-        if unit_price is None:
+        return cleaned_data
 
-            self.add_error(
-                'unit_price',
-                'Le prix unitaire est obligatoire.'
-            )
+    def save(self, commit=True):
+        # Quantité et prix donnés : montant calculé ; sinon le montant saisi.
+        self.instance.is_manual_amount = self.cleaned_data.get('quantity') is None
+        return super().save(commit=commit)
+
+
+class StockForm(BaseOperationForm):
+    """Achat de stock : compté en dépense, crée le produit suivi (finance.Produit) à la première saisie."""
+
+    TYPE = 'stock'
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        if cleaned_data.get('quantity') is None:
+            self.add_error('quantity', 'La quantité est obligatoire.')
+
+        if cleaned_data.get('unit_price') is None:
+            self.add_error('unit_price', 'Le prix unitaire est obligatoire.')
 
         return cleaned_data
 
@@ -207,81 +220,33 @@ class StockForm(BaseOperationForm):
 
         super().__init__(*args, **kwargs)
 
-        self.fields[
-            'categorie'
-        ].queryset = Categorie.objects.filter(
+        self.fields['categorie'].queryset = Categorie.objects.filter(
             Q(usage_type='stock')
             |
             Q(usage_type='both')
         )
-    
-
 
     def save(self, commit=True):
-    
-        instance = super().save(
-            commit=False
-        )
-    
-        instance.operation_type = 'stock'
-    
-        if commit:
-        
-            instance.save()
-    
+
+        creation = self.instance.pk is None
+        self.instance.is_manual_amount = False
+        instance = super().save(commit=commit)
+
+        if commit and creation:
             Produit.objects.create(
-            
                 nom=instance.label,
-    
                 operation_stock=instance,
             )
-    
+
         return instance
 
-class CorrectionForm(forms.ModelForm):
 
-    class Meta:
-        model = Operation
+FORMULAIRES_PAR_TYPE = {
+    'revenu': RevenueForm,
+    'depense': ExpenseForm,
+    'stock': StockForm,
+}
 
-        fields = [
-            'amount',
-            'note',
-        ]
-
-        widgets = {
-
-            'amount': forms.NumberInput(
-                attrs={
-                    'class': 'form-control',
-                    'placeholder': 'le montant corrigé',
-                    'step': '0.01',
-                }
-            ),
-
-            'note': forms.Textarea(
-                attrs={
-                    'class': 'form-control',
-                    'rows': 5,
-                    'placeholder': (
-                        'Expliquer la correction :\n'
-                        '- erreur de prix unitaire\n'
-                        '- quantité réelle\n'
-                        '- montant corrigé'
-                    )
-                }
-            ),
-        }
-    def clean_amount(self):
-
-        amount = self.cleaned_data.get('amount')
-
-        if amount is not None and amount <= 0:
-
-            raise forms.ValidationError(
-                'Le montant doit être supérieur à zéro.'
-            )
-
-        return amount
 
 class ProduitForm(forms.ModelForm):
 

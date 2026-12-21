@@ -1,12 +1,12 @@
 from datetime import timedelta
-from decimal import Decimal
 from django.db.models import Sum, Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
-from finance.models import Categorie, Operation, Produit, ProductionAgent, ParametreFinancier
+from finance.models import Categorie, Operation, Produit, ProductionAgent
+from finance.services import totaux
 from finance.serializers import AgentPerformanceSerializer, CategorieSerializer, OperationDetailSerializer, OperationSerializer, ProduitSerializer
 
 class DateFilterMixin:
@@ -47,47 +47,25 @@ class DateFilterMixin:
 
     
 class DashboardAPIView(DateFilterMixin,APIView):
+    """
+    Indicateurs du champ pour `dams` : simples sommes des opérations non
+    annulées. L'ajustement du solde (`ParametreFinancier`, admin Django) est
+    interne au champ et n'est jamais exposé ici (décision du 21/12/2026) :
+    `solde` vaut revenus moins dépenses.
+    """
+
     def get(self, request):
 
-        qs = (
-            self.apply_date_filters(
-                Operation.objects.prefetch_related(
-                    'corrections'
-                ),
-                'operation_date'
-            )
-        )
-        revenus = sum(
-            operation.real_amount
-            for operation in qs
-            if operation.operation_type
-            == 'revenu'
-        )
-        depenses = sum(
-            operation.real_amount
-            for operation in qs
-            if operation.operation_type
-            in [
-                'depense',
-                'stock'
-            ]
-        )
-        parametre = ParametreFinancier.get_solo()
-        ajustement = parametre.solde_ajuster or Decimal('0')
-
-        # Ce que le responsable financier a réellement en poche :
-        # solde = revenus - dépenses + ajustement (+/-)
-        solde = revenus - depenses + ajustement
+        qs = self.apply_date_filters(Operation.objects.all(), 'operation_date')
+        chiffres = totaux(qs)
 
         return Response({
-            'revenus': revenus,
-            'depenses': depenses,
-            'solde': solde,
-            'ajustement_solde': ajustement,
-            # Calcul brut sans ajustement, conservé pour réconciliation.
-            'resultat': revenus - depenses,
+            'revenus': chiffres['revenus'],
+            'depenses': chiffres['depenses'],
+            'solde': chiffres['resultat'],
+            'resultat': chiffres['resultat'],
             'nombre_operations':
-                qs.count(),
+                qs.filter(est_annulee=False).count(),
             'nombre_produits':
                 Produit.objects.count(),
             'nombre_agents':
@@ -99,7 +77,7 @@ class DashboardAPIView(DateFilterMixin,APIView):
 
 class OperationListAPIView(DateFilterMixin, APIView):
     def get(self, request):
-        queryset = Operation.objects.select_related('categorie').prefetch_related('corrections').order_by('-operation_date', '-created_at')
+        queryset = Operation.objects.select_related('categorie').prefetch_related('historique').order_by('-operation_date', '-created_at')
         queryset = self.apply_date_filters(queryset, 'operation_date')
         
         op_type = request.GET.get('type')
@@ -124,7 +102,7 @@ class OperationDetailAPIView(APIView):
         operation = get_object_or_404(
             Operation.objects
             .select_related('categorie')
-            .prefetch_related('corrections'),
+            .prefetch_related('historique'),
             pk=pk
         )
 

@@ -1,15 +1,32 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.utils.timezone import now
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect
-from django.shortcuts import render
+from functools import wraps
+
 from django.contrib import messages
-from finance.forms import ExpenseForm,RevenueForm,StockForm,CorrectionForm,ProduitForm,ProductionAgentForm
-from finance.models import Categorie, Operation, Produit,ProductionAgent
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from finance.forms import (
+    FORMULAIRES_PAR_TYPE, ExpenseForm, ProductionAgentForm, ProduitForm, RevenueForm, StockForm,
+)
+from finance.models import Categorie, Operation, ProductionAgent, Produit
+from finance.services import annuler_operation, modifier_operation, totaux
 
 
+def finance_requise(vue):
+    """Pages de la finance : responsable financier connecté ; un superviseur est refusé (403), même par l'URL."""
 
-@login_required
+    @login_required
+    @wraps(vue)
+    def enveloppe(request, *args, **kwargs):
+        if request.user.est_superviseur:
+            raise PermissionDenied
+        return vue(request, *args, **kwargs)
+
+    return enveloppe
+
+
+@finance_requise
 def category_list(request):
 
     categories = Categorie.objects.all()
@@ -25,34 +42,20 @@ def category_list(request):
     )
 
 
-@login_required
+@finance_requise
 def operation_list(request):
 
     # Les opérations générées automatiquement par un engagement financier
     # (avance de trésorerie / remboursement) sont gérées depuis l'app
     # engagements, pas ici, pour ne pas mélanger les deux vues.
     operations = Operation.objects.filter(
-        corrects_operation__isnull=True,
         engagement_origine__isnull=True,
         remboursement_origine__isnull=True,
-    ).prefetch_related('corrections')
-
-    total_revenus = sum(
-        operation.real_amount
-        for operation in operations
-        if operation.operation_type == 'revenu'
-    )
-
-    total_depenses = sum(
-        operation.real_amount
-        for operation in operations
-        if operation.operation_type in ['depense', 'stock']
-    )
+    ).select_related('categorie')
 
     context = {
         'operations': operations,
-        'total_revenus': total_revenus,
-        'total_depenses': total_depenses,
+        **totaux(operations),
     }
 
     return render(
@@ -61,19 +64,18 @@ def operation_list(request):
         context
     )
 
-@login_required
+
+@finance_requise
 def operation_detail(request, pk):
 
     operation = get_object_or_404(
-        Operation,
+        Operation.objects.select_related('categorie'),
         pk=pk
     )
 
-    corrections = operation.corrections.all()
-
     context = {
         'operation': operation,
-        'corrections': corrections,
+        'historique': operation.historique.select_related('utilisateur'),
     }
 
     return render(
@@ -83,7 +85,7 @@ def operation_detail(request, pk):
     )
 
 
-@login_required
+@finance_requise
 def operation_entry(request):
 
     return render(
@@ -91,141 +93,120 @@ def operation_entry(request):
         'finance/operations/entry_forms.html'
     )
 
-@login_required
+
+def _saisir(request, form_class, gabarit):
+
+    if request.method == 'POST':
+
+        form = form_class(request.POST)
+
+        if form.is_valid():
+
+            form.save()
+
+            return redirect(
+                'operation_list'
+            )
+
+    else:
+
+        form = form_class()
+
+    return render(
+        request,
+        gabarit,
+        {
+            'form': form
+        }
+    )
+
+
+@finance_requise
 def revenue_create(request):
-
-    if request.method == 'POST':
-
-        form = RevenueForm(request.POST)
-
-        if form.is_valid():
-
-            form.save()
-
-            return redirect(
-                'operation_list'
-            )
-
-    else:
-
-        form = RevenueForm()
-
-    return render(
-        request,
-        'finance/operations/revenue_form.html',
-        {
-            'form': form
-        }
-    )
+    return _saisir(request, RevenueForm, 'finance/operations/revenue_form.html')
 
 
-@login_required
+@finance_requise
 def expense_create(request):
+    return _saisir(request, ExpenseForm, 'finance/operations/expense_form.html')
 
-    if request.method == 'POST':
 
-        form = ExpenseForm(request.POST)
-
-        if form.is_valid():
-
-            form.save()
-
-            return redirect(
-                'operation_list'
-            )
-
-    else:
-
-        form = ExpenseForm()
-
-    return render(
-        request,
-        'finance/operations/expense_form.html',
-        {
-            'form': form
-        }
-    )
-
-@login_required
+@finance_requise
 def stock_create(request):
+    return _saisir(request, StockForm, 'finance/operations/stock_form.html')
+
+
+@finance_requise
+def operation_update(request, pk):
+    """Corriger une opération : on la modifie, l'historique garde l'avant et l'après."""
+
+    operation = get_object_or_404(Operation, pk=pk)
+
+    if operation.est_generee or operation.est_annulee:
+        messages.error(
+            request,
+            "Cette opération ne se modifie pas ici (annulée, ou issue d'un engagement)."
+        )
+        return redirect('operation_detail', pk=operation.pk)
+
+    form_class = FORMULAIRES_PAR_TYPE[operation.operation_type]
 
     if request.method == 'POST':
 
-        form = StockForm(request.POST)
+        form = form_class(request.POST, instance=operation)
 
         if form.is_valid():
 
-            form.save()
+            try:
+                change = modifier_operation(
+                    operation=operation, form=form, utilisateur=request.user,
+                    motif=form.cleaned_data.get('motif', ''),
+                )
+            except ValidationError as erreur:
+                messages.error(request, ' '.join(erreur.messages))
+                return redirect('operation_detail', pk=operation.pk)
 
-            return redirect(
-                'operation_list'
+            messages.success(
+                request,
+                "Opération modifiée." if change else "Rien n'a changé."
             )
+
+            return redirect('operation_detail', pk=operation.pk)
 
     else:
 
-        form = StockForm()
+        form = form_class(instance=operation)
 
     return render(
         request,
-        'finance/operations/stock_form.html',
+        'finance/operations/update_form.html',
         {
-            'form': form
+            'form': form,
+            'operation': operation,
         }
     )
 
 
+@finance_requise
+@require_POST
+def operation_annuler(request, pk):
+    """Annuler une opération fausse : elle reste visible, barrée, et ne compte plus."""
 
-@login_required
-def operation_correct(request, pk):
+    operation = get_object_or_404(Operation, pk=pk)
 
-    operation = get_object_or_404(
-        Operation,
-        pk=pk
-    )
+    try:
+        annuler_operation(
+            operation=operation, utilisateur=request.user,
+            motif=request.POST.get('motif', ''),
+        )
+        messages.success(request, "Opération annulée.")
+    except ValidationError as erreur:
+        messages.error(request, ' '.join(erreur.messages))
 
-    if request.method == 'POST':
-
-        form = CorrectionForm(request.POST)
-
-        if form.is_valid():
-
-            correction = form.save(commit=False)
-
-            correction.corrects_operation = operation
-
-            correction.operation_type = operation.operation_type
-
-            correction.operation_date = now().date()
-
-            correction.label = (
-                f"Correction - {operation.label}"
-            )
-
-            correction.is_manual_amount = True
-
-            correction.save()
-
-            return redirect(
-                'operation_detail',
-                pk=operation.pk
-            )
-
-    else:
-        form = CorrectionForm()
-
-    context = {
-        'form': form,
-        'operation': operation,
-    }
-
-    return render(
-        request,
-        'finance/operations/correction_form.html',
-        context
-    )
+    return redirect('operation_detail', pk=operation.pk)
 
 
-@login_required
+@finance_requise
 def product_list(request):
 
     products = Produit.objects.select_related(
@@ -243,7 +224,7 @@ def product_list(request):
         context
     )
 
-@login_required
+@finance_requise
 def product_detail(request, pk):
 
     product = get_object_or_404(
@@ -269,7 +250,7 @@ def product_detail(request, pk):
         context
     )
 
-@login_required
+@finance_requise
 def product_update(request, pk):
     product = get_object_or_404(
         Produit,
@@ -301,7 +282,7 @@ def product_update(request, pk):
         context
     )
 
-@login_required
+@finance_requise
 def production_create(request, produit_id):
     produit = get_object_or_404(
         Produit,
@@ -338,7 +319,7 @@ def production_create(request, produit_id):
         }
     )
 
-@login_required
+@finance_requise
 def production_update(request, pk):
 
     production = get_object_or_404(

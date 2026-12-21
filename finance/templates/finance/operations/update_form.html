@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid p-0" style="max-width: 650px;">
+
+    <div class="mb-3">
+        <a href="{% url 'operation_detail' operation.pk %}" class="btn btn-link text-decoration-none p-0 text-secondary small">
+            <i class="bi bi-arrow-left me-1"></i> Retour
+        </a>
+    </div>
+
+    <div class="mb-4">
+        <h2 class="fw-bold text-dark mb-1">Modifier : {{ operation.label }}</h2>
+        <p class="text-muted small mb-0">
+            Corrigez directement la valeur fausse. L'ancienne valeur reste dans l'historique de l'opération.
+        </p>
+    </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 px-3 small rounded-3 mb-3">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        {% for champ in form %}
+        <div class="mb-3">
+            <label class="form-label small fw-bold text-secondary mb-1" for="{{ champ.id_for_label }}">{{ champ.label }}</label>
+            {{ champ }}
+            {% if champ.errors %}<div class="text-danger small mt-1">{{ champ.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-sm rounded-3 text-white">
+            <i class="bi bi-check-circle me-1"></i> Enregistrer la modification
+        </button>
+    </form>
+
+</div>
+{% endblock %}
