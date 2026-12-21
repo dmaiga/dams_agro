@@ -2,213 +2,114 @@
 
 ## Rôle
 
-Permet de déclarer les produits agricoles cédés à **DAMS Distribution**.
-Une cession est une **trace transactionnelle historique**, volontairement
-isolée de `finance` : elle ne crée aucune `Operation`, n'est pas un revenu,
-et ne modifie pas le solde de la ferme (voir `CLAUDE.md` — invariants
-finance).
+Déclarer les produits du champ envoyés à **DAMS Distribution** (`dams`, dépôt voisin `../dams`). La cession est
+**informative** : elle ne crée aucune `Operation`, n'est pas un revenu, ne modifie pas le solde du champ, et ne crée
+aucune dette chez DAMS Distribution (qui ne paie que le transport). Le prix de cession sert à connaître la valeur et
+la marge de la distribution. Décisions : [docs/JOURNAL_DECISIONS.md](../docs/JOURNAL_DECISIONS.md).
 
-- **Phase 1** (saisie/historisation/lecture) : terminée.
-- **Phase 2** (émission) : `dams_champs` transmet chaque cession créée à
-  DAMS Distribution par HTTP, via une clé d'idempotence stable. **La
-  création locale de la cession reste toujours acquise, indépendamment du
-  succès de cette transmission** — voir `services.py`.
+Chaque envoi est enregistré ici puis transmis à `dams` par HTTP. **L'enregistrement local est toujours acquis**,
+quel que soit le sort de la transmission.
 
-Reste hors périmètre : création du `LotEntrepot` côté DAMS Distribution
-(traité par DAMS Distribution elle-même à réception), webhook, polling,
-retry automatique/file d'attente, Celery/Redis.
-
----
-
-## Vocabulaire dans les templates
-
-Le terme `Cession`/`cession` reste le nom du modèle et des identifiants
-techniques (urls, champs, service), mais n'apparaît plus dans les
-templates web : trop abstrait pour un technicien. L'interface utilise
-« envoi » / « envoyé à DAMS Distribution » (menu, titres, libellés,
-messages) — voir `templates/cessions/list.html` et `form.html`.
-
----
-
-## Seed de démo
-
-`python manage.py seed_cessions` — crée le `ProduitAgricole` "concombre"
-(`get_or_create`, nom aligné sur le `Produit` "concombre" déjà présent
-côté `dams`), pour tester l'envoi de bout en bout : saisie ici →
-`POST /api/cessions/` → `LotEntrepot` côté `dams`.
-
----
+Dans les gabarits, on parle d'« envoi » : le mot « cession » reste dans le code.
 
 ## Modèles
 
 ### `ProduitAgricole`
 
-Référentiel simple du produit agricole cédé. Distinct de `finance.Produit`
-(qui naît d'une opération de stock et sert au suivi des ventes internes) —
-aucune relation entre les deux modèles, aucune relation avec `cultures`.
+Liste des produits du champ qu'on peut envoyer. Sans lien avec `finance.Produit` ni avec `cultures`.
 
-| Champ        | Type          | Notes            |
-|--------------|---------------|-------------------|
-| `nom`        | CharField     | unique            |
-| `note`       | TextField     | blank             |
-| `created_at` | DateTimeField | auto              |
+| Champ | Type | Notes |
+|---|---|---|
+| `nom` | CharField(150) | unique |
+| `unite` | CharField(20) | `kg` (défaut), `sac`, `caisse`, `botte`, `unité` |
+| `note` | TextField | blank |
+| `created_at` | DateTimeField | auto |
+
+Un produit se crée dans l'admin ou directement depuis le formulaire d'envoi (« Pas dans la liste ? Nouveau
+produit », avec son unité ; un nom déjà connu, majuscules ignorées, réutilise le produit existant).
 
 ### `Cession`
 
-| Champ               | Type          | Notes                                              |
-|----------------------|---------------|-----------------------------------------------------|
-| `produit`            | FK `ProduitAgricole` | `on_delete=PROTECT` — related_name `cessions` |
-| `quantite`           | DecimalField  |                                                      |
-| `prix_cession`       | DecimalField  | **Prix unitaire** de cession (par unité de quantité, pas un montant total) |
-| `date_cession`       | DateField     |                                                      |
-| `note`               | TextField     | blank                                               |
-| `idempotency_key`    | UUIDField     | `default=uuid.uuid4`, unique, non éditable. Indépendant de `id` — clé stable envoyée à DAMS Distribution pour éviter une double création de `LotEntrepot` si la même requête est renvoyée. |
-| `statut`             | CharField     | `locale` (défaut) / `transmise` / `echec`           |
-| `transmise_le`       | DateTimeField | null — renseigné au succès de la transmission       |
-| `derniere_erreur`    | TextField     | blank — message de la dernière erreur de transmission |
-| `created_at`         | DateTimeField | auto                                                |
-
-Aucun champ financier dérivé (pas de dette, pas de recouvrement, pas de lien
-`finance.Operation`).
-
----
+| Champ | Type | Notes |
+|---|---|---|
+| `produit` | FK `ProduitAgricole` | `PROTECT` |
+| `quantite` | DecimalField | `> 0`, dans l'unité du produit |
+| `prix_cession` | DecimalField | **prix unitaire**, `> 0` (même règle que `dams`) |
+| `date_cession` | DateField | |
+| `note` | TextField | blank |
+| `idempotency_key` | UUIDField | unique, non éditable : renvoyer la même cession ne crée jamais deux lots chez `dams` |
+| `statut` | CharField | `locale` (défaut), `transmise`, `echec`, `annulee` |
+| `transmise_le` | DateTimeField | null |
+| `annulee_le` | DateTimeField | null |
+| `derniere_erreur` | TextField | message lisible de la dernière erreur de transmission |
+| `created_at` | DateTimeField | auto |
 
 ## Règles métier
 
 1. Une cession ne crée jamais d'`Operation` et n'impacte jamais le solde.
-2. `produit` est protégé en suppression (`PROTECT`) pour préserver
-   l'historique des cessions déjà enregistrées.
-3. Pas de workflow d'approbation — saisie et historisation pures, comme
-   `cultures.FicheCulture`.
-4. Pas de connexion avec `cultures` — le produit agricole est un simple
-   référentiel, sans traçabilité production → récolte → cession.
-5. **La création locale d'une `Cession` ne dépend jamais de la
-   disponibilité de DAMS Distribution.** La transmission (`services.py`)
-   est une étape postérieure à l'enregistrement ; son échec (réseau, URL
-   non configurée) ne supprime ni n'invalide jamais la cession déjà
-   enregistrée — il ne fait que positionner `statut='echec'` et renseigner
-   `derniere_erreur`.
-6. Pas de retry automatique, pas de file d'attente : en cas d'échec,
-   `statut` reste `echec` jusqu'à une action manuelle future (hors
-   périmètre de cette phase).
+2. Une cession ne se modifie pas : une cession fausse **s'annule puis se refait** (« Refaire cet envoi » reprend
+   ses valeurs dans un nouveau formulaire, avec une nouvelle clé).
+3. Un envoi `locale` ou `echec` se **renvoie** (bouton « Renvoyer ») sans risque de doublon.
+4. Annulation, décidée par DAMS Distribution selon l'état du lot :
+   - lot intact : le lot est retiré chez `dams`, l'envoi passe `annulee` ;
+   - cession jamais reçue par `dams` : l'envoi passe `annulee` ;
+   - lot déjà remis, perdu ou payé : refus, l'envoi reste tel quel et le message de `dams` est affiché ; la
+     distribution corrige alors la quantité reçue.
+   Sans adresse de `dams` configurée, seul un envoi non transmis peut s'annuler.
+5. Le produit est relié une fois pour toutes à un produit de `dams` (correspondance « Produits du champ » tenue
+   par `dams`, clé : `ProduitAgricole.pk`) : au premier envoi, `dams` reprend un produit du même nom ou le crée
+   « à classer ». Le champ choisit donc dans sa propre liste, sans lire celle de `dams`.
 
----
+## Échanges avec DAMS Distribution (`services.py`)
 
-## Transmission à DAMS Distribution (`services.py`)
+Contrat de référence côté `dams` : `../dams/docs/api/API_CESSIONS.md`.
 
-### `construire_payload(cession)`
+- `construire_payload(cession)` : `idempotency_key`, `produit` (nom), `produit_id`, `unite`, `quantite`,
+  `prix_cession`, `date_cession`.
+- `transmettre_cession(cession)` : `POST DAMS_DISTRIBUTION_CESSIONS_URL`, en-tête `X-Api-Key`. Succès :
+  `transmise`. Échec : `echec` et `derniere_erreur` en clair (`message_erreur` : délai dépassé, serveur
+  injoignable, clé refusée, ou le `detail` renvoyé par `dams`).
+- `annuler_cession(cession)` : `POST <DAMS_DISTRIBUTION_CESSIONS_URL>/<idempotency_key>/annuler/`. Retourne
+  `(annulée, message)`.
 
-Fonction pure, sans effet de bord ni réseau — construit le payload
-conceptuel envoyé à DAMS Distribution :
-
-```json
-{
-  "idempotency_key": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-  "produit": "Concombre",
-  "quantite": "100",
-  "prix_cession": "250.00",
-  "date_cession": "2026-08-01"
-}
-```
-
-> **Le nom exact des champs (`produit`, etc.) et le format ne sont pas
-> figés par un contrat DAMS Distribution existant** — ce payload est un
-> point de branchement isolé, à ajuster dès que ce contrat sera publié.
-> Ne pas supposer qu'il est stable.
-
-### `transmettre_cession(cession)`
-
-Effectue un `POST` HTTP vers `settings.DAMS_DISTRIBUTION_CESSIONS_URL`
-avec le header `X-Api-Key: settings.DAMS_DISTRIBUTION_OUTBOUND_API_KEY`
-(clé distincte de `DAMS_DISTRIBUTION_API_KEY`, qui elle authentifie DAMS
-Distribution *vers* `dams_champs` sur `/api/engagements/`).
-
-- Si `DAMS_DISTRIBUTION_CESSIONS_URL` est vide (contrat pas encore défini)
-  → échec immédiat, sans appel réseau, `statut='echec'`.
-- Si l'appel réseau échoue (`requests.RequestException`) → `statut='echec'`,
-  `derniere_erreur` renseignée avec le détail.
-- Si l'appel réussit → `statut='transmise'`, `transmise_le=now()`.
-
-Appelée depuis `views.cession_create` juste après `form.save()` — jamais
-avant, pour garantir que la cession existe déjà en base au moment de la
-tentative de transmission.
-
-### Configuration (`.env`)
-
-| Variable                              | Rôle                                                    |
-|-----------------------------------------|----------------------------------------------------------|
-| `DAMS_DISTRIBUTION_CESSIONS_URL`        | URL de l'endpoint DAMS Distribution recevant les cessions (vide par défaut) |
-| `DAMS_DISTRIBUTION_OUTBOUND_API_KEY`    | Clé envoyée en en-tête `X-Api-Key` lors de la transmission |
-
----
+| Variable (`.env`) | Rôle |
+|---|---|
+| `DAMS_DISTRIBUTION_CESSIONS_URL` | URL de `POST /api/cessions/` de `dams` (vide : rien n'est transmis) |
+| `DAMS_DISTRIBUTION_OUTBOUND_API_KEY` | Clé envoyée en `X-Api-Key` ; même valeur que `DAMS_CHAMPS_API_KEY` côté `dams` |
 
 ## Autorisation
 
-Réservé au responsable financier (`type_user='finance'`, branche `else` du
-menu dans `users/templates/base.html`, comme le module `engagements`) : un
-superviseur (`user.est_superviseur`) reçoit un `403 PermissionDenied` sur
-les vues `cession_list` et `cession_create`, même en accédant directement à
-l'URL.
-
----
+Réservé au responsable financier (`type_user='finance'`) : un superviseur reçoit `403` sur toutes les vues, même
+en tapant l'URL.
 
 ## Interface web
 
-| URL                  | Vue              | Rôle                          |
-|-----------------------|------------------|--------------------------------|
-| `/cessions/`           | `cession_list`    | Liste des cessions enregistrées |
-| `/cessions/creer/`     | `cession_create`  | Formulaire de déclaration       |
+Une carte par envoi, identique sur téléphone et ordinateur : produit, quantité et unité, date, prix, statut,
+erreur en clair, boutons « Renvoyer » et « Annuler » (confirmation demandée).
 
-Deux templates uniquement (`cessions/list.html`, `cessions/form.html`),
-layout Bootstrap 5 réutilisé du reste du projet.
+| URL | Vue | Rôle |
+|---|---|---|
+| `/cessions/` | `cession_list` | Liste des envois |
+| `/cessions/creer/` | `cession_create` | Nouvel envoi (`?depuis=<pk>` : reprend un envoi annulé) |
+| `/cessions/<pk>/renvoyer/` | `cession_renvoyer` | POST, envoi `locale` ou `echec` |
+| `/cessions/<pk>/annuler/` | `cession_annuler` | POST |
 
----
+## API REST (lecture, consommée par `dams`)
 
-## API REST (lecture seule)
+Sans authentification aujourd'hui (à protéger : voir [docs/ROADMAP.md](../docs/ROADMAP.md), socle).
 
-Consommée par `dams` — session Django, GET uniquement, pas de filtre par
-utilisateur (voir `rules/ARCHITECTURE.md`).
+- `GET /api/cessions/` (filtre de dates sur `date_cession`, filtre `produit`) et `GET /api/cessions/<pk>/` :
+  champs `id`, `idempotency_key`, `produit`, `produit_nom`, `quantite`, `prix_cession`, `date_cession`, `statut`,
+  `statut_display`, `transmise_le`, `annulee_le`, `note`, `created_at`.
+- `GET /api/cessions/dashboard/` : `nombre_cessions`, `quantite_totale`, `montant_total` (somme de
+  `quantite × prix_cession`) sur les cessions de la période, **annulées exclues**, quel que soit le statut de
+  transmission. `dams` l'affiche à part, « pour information » : ce n'est pas un chiffre d'affaires.
 
-### `GET /api/cessions/` *(DateFilter sur `date_cession`)*
+## Tests
 
-Liste des cessions. Filtre additionnel : `produit` (FK `ProduitAgricole`).
+`cessions/tests.py` : modèle, transmission, erreurs lisibles, annulation, vues (nouveau produit, renvoi,
+annulation, « refaire », accès refusé au superviseur), API.
 
-**Sérialiseur :** `CessionSerializer`
+## Seed de démo
 
-Champs : `id`, `idempotency_key`, `produit`, `produit_nom`, `quantite`,
-`prix_cession`, `date_cession`, `statut`, `statut_display`, `transmise_le`,
-`note`, `created_at`
-
-### `GET /api/cessions/<pk>/`
-
-Détail d'une cession.
-
-### `GET /api/cessions/dashboard/` *(DateFilter sur `date_cession`)*
-
-Indicateurs agrégés — même logique que `finance`'s `/api/dashboard/` et
-`engagements`'s `/api/engagements/dashboard/`. Sert notamment à `dams`
-(analyse_champ) à afficher un KPI « CA total » sans dupliquer le calcul de
-la valeur des cessions côté `dams`.
-
-Réponse :
-```json
-{
-  "nombre_cessions": 3,
-  "quantite_totale": "300.00",
-  "montant_total": "75000.00"
-}
-```
-
-`montant_total` = somme de `quantite × prix_cession` sur toutes les
-cessions de la période, **quel que soit `statut`** — le statut de
-transmission à DAMS Distribution n'affecte pas ce calcul (règle 5
-ci-dessus : la cession est un fait économique dès sa création).
-
----
-
-## Articulation avec les autres apps
-
-- Aucune modification de `finance/models.py` ni de `Operation`.
-- Aucune relation avec `cultures` en phase 1.
-- `ProduitAgricole` ≠ `finance.Produit` — ne pas confondre les deux
-  référentiels, ils ne partagent aucune donnée.
+`python manage.py seed_cessions` crée le produit « concombre », aligné sur le produit « concombre » de `dams`.

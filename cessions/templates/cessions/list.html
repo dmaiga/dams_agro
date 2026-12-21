@@ -1,99 +1,90 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container-fluid p-0" style="max-width: 900px;">
+<div class="container-fluid p-0" style="max-width: 760px;">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
 
         <div>
-            <h2 class="fw-bold mb-1">Envois à DAMS </h2>
+            <h2 class="fw-bold mb-1">Envois à DAMS</h2>
             <p class="text-muted small mb-0">
-                Produits agricoles envoyés à DAMS Distribution.
+                Produits envoyés à DAMS Distribution. Un envoi faux s'annule puis se refait.
             </p>
         </div>
 
-        <a href="{% url 'cession_create' %}" class="btn btn-primary fw-bold shadow-sm">
+        <a href="{% url 'cession_create' %}" class="btn btn-primary fw-bold shadow-sm text-nowrap">
             <i class="bi bi-plus-lg me-1"></i> Nouvel envoi
         </a>
 
     </div>
 
-    <div class="card shadow-sm border-0 overflow-hidden">
+    <!-- Une carte par envoi : même affichage sur téléphone et sur ordinateur. -->
+    <div class="d-flex flex-column gap-2">
+        {% for cession in cessions %}
+        <div class="card shadow-sm border-0 {% if cession.est_annulee %}opacity-75{% endif %}">
+            <div class="card-body py-3">
 
-        <div class="card-body p-0">
-
-            <!-- Tableau : écrans moyens et larges -->
-            <div class="table-responsive d-none d-md-block">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="bg-light">
-                        <tr>
-                            <th class="ps-4">Réf.</th>
-                            <th>Produit</th>
-                            <th class="text-end">Quantité</th>
-                            <th class="text-end">Prix (unité)</th>
-                            <th>Date</th>
-                            <th class="pe-4">Transmission</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for cession in cessions %}
-                        <tr>
-                            <td class="ps-4 text-muted small">#{{ cession.pk }}</td>
-                            <td class="fw-medium">{{ cession.produit.nom }}</td>
-                            <td class="text-end">{{ cession.quantite }}</td>
-                            <td class="text-end fw-bold">{{ cession.prix_cession }}</td>
-                            <td class="text-muted small">{{ cession.date_cession }}</td>
-                            <td class="pe-4">
-                                {% if cession.statut == 'transmise' %}
-                                    <span class="badge bg-success">Transmise</span>
-                                {% elif cession.statut == 'echec' %}
-                                    <span class="badge bg-danger" title="{{ cession.derniere_erreur }}">Échec</span>
-                                {% else %}
-                                    <span class="badge bg-secondary">Locale</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr><td colspan="6" class="text-center py-5 text-muted">Aucun envoi enregistré.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Liste : écrans mobiles -->
-            <div class="d-md-none">
-                <div class="list-group list-group-flush">
-                    {% for cession in cessions %}
-                    <div class="list-group-item py-3 px-4 border-start-0 border-end-0">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-0 fw-bold text-dark">{{ cession.produit.nom }}</h6>
-                                <small class="text-muted">#{{ cession.pk }} — {{ cession.date_cession }}</small>
-                            </div>
-                            <div class="text-end">
-                                <div class="fw-bold">{{ cession.prix_cession }}</div>
-                                <small class="text-muted">{{ cession.quantite }} unités</small>
-                                {% if cession.statut == 'transmise' %}
-                                    <div><span class="badge bg-success" style="font-size: 0.65rem;">TRANSMISE</span></div>
-                                {% elif cession.statut == 'echec' %}
-                                    <div><span class="badge bg-danger" style="font-size: 0.65rem;">ÉCHEC</span></div>
-                                {% else %}
-                                    <div><span class="badge bg-secondary" style="font-size: 0.65rem;">LOCALE</span></div>
-                                {% endif %}
-                            </div>
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                        <div class="fw-bold fs-6 {% if cession.est_annulee %}text-decoration-line-through{% endif %}">
+                            {{ cession.produit.nom }} · {{ cession.quantite|floatformat:"-2" }} {{ cession.produit.unite }}
+                        </div>
+                        <div class="text-muted small">
+                            {{ cession.date_cession|date:"d/m/Y" }} · {{ cession.prix_cession|floatformat:"-2" }} F / {{ cession.produit.unite }}
                         </div>
                     </div>
-                    {% empty %}
-                    <div class="text-center py-5">
-                        <i class="bi bi-truck fs-1 text-muted"></i>
-                        <p class="text-muted mt-2">Aucun envoi pour le moment.</p>
+                    <div class="text-end">
+                        {% if cession.statut == 'transmise' %}
+                            <span class="badge bg-success">Transmis</span>
+                        {% elif cession.statut == 'echec' %}
+                            <span class="badge bg-danger">Non transmis</span>
+                        {% elif cession.statut == 'annulee' %}
+                            <span class="badge bg-secondary">Annulé</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">En attente</span>
+                        {% endif %}
                     </div>
-                    {% endfor %}
                 </div>
+
+                {% if cession.statut == 'echec' and cession.derniere_erreur %}
+                <div class="alert alert-danger small py-2 px-3 mt-2 mb-0">
+                    {{ cession.derniere_erreur }}
+                </div>
+                {% endif %}
+
+                {% if cession.est_annulee %}
+                <div class="small text-muted mt-2">
+                    Annulé le {{ cession.annulee_le|date:"d/m/Y à H:i" }}.
+                    <a href="{% url 'cession_create' %}?depuis={{ cession.pk }}">Refaire cet envoi</a>
+                </div>
+                {% else %}
+                <div class="d-flex gap-2 mt-3">
+                    {% if cession.peut_etre_renvoyee %}
+                    <form method="post" action="{% url 'cession_renvoyer' cession.pk %}" class="flex-fill">
+                        {% csrf_token %}
+                        <button class="btn btn-primary w-100 py-2">
+                            <i class="bi bi-arrow-repeat me-1"></i> Renvoyer
+                        </button>
+                    </form>
+                    {% endif %}
+                    <form method="post" action="{% url 'cession_annuler' cession.pk %}" class="flex-fill"
+                          onsubmit="return confirm('Annuler cet envoi ? Chez DAMS Distribution, le lot sera retiré s\'il n\'a pas encore servi.');">
+                        {% csrf_token %}
+                        <button class="btn btn-outline-danger w-100 py-2">
+                            <i class="bi bi-x-circle me-1"></i> Annuler
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+
             </div>
-
         </div>
-
+        {% empty %}
+        <div class="text-center py-5">
+            <i class="bi bi-truck fs-1 text-muted"></i>
+            <p class="text-muted mt-2">Aucun envoi pour le moment.</p>
+        </div>
+        {% endfor %}
     </div>
 
 </div>

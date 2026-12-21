@@ -7,7 +7,7 @@ class ProduitAgricoleSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProduitAgricole
-        fields = ['id', 'nom']
+        fields = ['id', 'nom', 'unite']
 
 
 class CessionSerializer(serializers.ModelSerializer):
@@ -38,6 +38,7 @@ class CessionSerializer(serializers.ModelSerializer):
             'statut',
             'statut_display',
             'transmise_le',
+            'annulee_le',
             'note',
             'created_at',
         ]

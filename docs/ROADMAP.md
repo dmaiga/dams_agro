@@ -4,41 +4,49 @@
 
 Constats et détails : [audit du 18/12/2026](audits/AUDIT_2026-12-18.md). Décisions : [JOURNAL_DECISIONS.md](JOURNAL_DECISIONS.md).
 
+Ordre de traitement : chaque étape se termine (code, tests, documentation des deux dépôts) avant la suivante. Une case « décision » se tranche avec le propriétaire avant de coder.
+
 ## En cours
-Rien : travail reporté par le propriétaire au-delà du 18/12/2026.
+Étape 1, cession : terminée le 21/12/2026 dans le code des deux dépôts (branches `feat/cession-etape1`, à fusionner). Prochaine : étape 2.
 
-## Ensuite
+## Étape 1 — Cession informative (relie les deux applications)
+- [x] `dams` : lots de « Champ DAMS » (société du groupe) hors dettes, lots à payer, factures attendues et signaux ; paiement refusé ; prix gardé pour la marge
+- [x] Même règle de prix de cession des deux côtés (`> 0`)
+- [x] Décision : exception à la règle de `dams` « on ne touche pas à `analyse_champ` » pour ce seul point (21/12/2026)
+- [x] `dams` : KPI Direction, valeur envoyée affichée à part, « pour information », non additionnée au chiffre d'affaires du champ
+- [x] `dams_agro` : bouton « Renvoyer » pour un envoi en échec ; erreur écrite en clair dans la liste, aussi sur téléphone
+- [x] `dams_agro` et `dams` : annuler un envoi (lot intact : retiré dans `dams` ; cession jamais reçue : annulée côté champ ; lot déjà servi : refus, la distribution corrige la quantité reçue)
+- [x] Le gestionnaire de stock de `dams` est prévenu de chaque envoi et vérifie la quantité arrivée (décision du 21/12/2026)
+- [x] `APP_CESSIONS.md` réaligné ; mention « dépôt figé, non modifiable » retirée de `dams` (`docs/api/README.md`, `rules/CONVENTIONS.md`, architecture)
+- [x] Produit relié une fois pour toutes : correspondance « Produits du champ » dans `dams`, produit nouveau créé « à classer » (décision du 21/12/2026) ; le champ crée un nouveau produit depuis le formulaire d'envoi
 
-Pont n°1 — cession informative (prochain) :
-- [ ] `dams` : lots du fournisseur interne « Champ DAMS » hors dettes, lots à payer, factures attendues et alertes d'échéance ; prix de cession gardé pour la marge
-- [ ] `dams` : KPI Direction, valeur cédée affichée à part et non additionnée au chiffre d'affaires du champ
-- [ ] `dams` : le gestionnaire de stock saisit la quantité réellement arrivée sur un lot cédé
-- [ ] Annuler une cession et la renvoyer
-- [ ] Bouton « Renvoyer » pour une cession en échec, message d'erreur lisible dans la liste
-- [ ] Même règle de prix de cession des deux côtés
-- [ ] `APP_CESSIONS.md` et contrats de `dams` (`docs/api/`) réalignés ; mention « dépôt figé » retirée dans `dams`
+## Étape 2 — Opérations simples à corriger (décision du 21/12/2026)
+- [ ] Décision : `dams_agro` a-t-il des données réelles en production ? (fixe la migration des corrections existantes)
+- [ ] Une opération se modifie (quantité, prix, date, libellé), montant toujours recalculé, historique de chaque modification
+- [ ] Annulation avec motif, ligne gardée et barrée ; suppression de `corrects_operation`, `CorrectionForm`, `real_amount`
+- [ ] Migration : chaque correction existante reportée dans son opération d'origine et inscrite à l'historique
+- [ ] Totaux en simples sommes, identiques entre le web et `/api/dashboard/` (fin du double comptage)
+- [ ] Contrôle de rôle sur toutes les vues `finance` ; tests de `finance`
 
-Défauts à corriger :
-- [ ] `/api/dashboard/` compte deux fois les opérations corrigées
-- [ ] Répartition de la production entre agents impossible pour le responsable financier
-- [ ] `production_est_equilibree` lit un attribut inexistant
-- [ ] `stock_restant` ignore les quantités offertes
-- [ ] Vues `finance` sans contrôle de rôle ; `production_update` sans contrôle du propriétaire
-- [ ] Endpoints `/api/` en lecture sans authentification
-- [ ] Tests sur `finance`, `cultures`, `engagements`, `rapports`, `users`
+## Étape 3 — Saisie sur téléphone
+- [ ] Décision : les superviseurs (gens du champ) saisissent-ils les ventes ?
+- [ ] Un bouton « + » : Vente, Dépense, Achat ; peu de champs, date du jour par défaut, total affiché pendant la saisie
+- [ ] Liste groupée par jour ; toucher une ligne pour l'ouvrir et la modifier
+- [ ] Vente rattachée à un produit ; quantité vendue du produit calculée à partir des ventes, plus tapée à la main
 
-Ponts suivants :
-- [ ] Besoins du champ payés par la distribution sans remboursement : décider du sort des engagements et remboursements existants, des deux côtés
-- [ ] Vente au champ rattachée à un produit, corrigeable ligne par ligne (quantité et prix, pas seulement le montant)
-- [ ] Relier récoltes, produits vendables et cessions (un seul référentiel produit)
+## Étape 4 — Élaguer
+- [ ] Décision : sort des engagements et remboursements existants (règle « pas de remboursement »), des deux côtés
+- [ ] Un seul référentiel produit : récoltes, produits vendables et cessions reliés
+- [ ] Revoir ou retirer : ajustement manuel du solde (`ParametreFinancier`), catégories « les deux » et « stock », répartition par agent (`ProductionAgent`)
+- [ ] Défauts restants : `production_est_equilibree` (attribut inexistant), `stock_restant` sans les quantités offertes, répartition impossible pour le responsable financier, `production_update` sans contrôle du propriétaire
 
-Documentation et socle :
-- [ ] `APP_FINANCE.md` réaligné sur le code
-- [ ] `APP_ENGAGEMENTS.md` : type des montants du dashboard
-- [ ] `APP_*.md` : renvois vers `CLAUDE.md` et `rules/ARCHITECTURE.md` à corriger
+## Socle (en parallèle, au fil de l'eau)
+- [ ] Endpoints `/api/` en lecture authentifiés par clé
+- [ ] Tests sur `cultures`, `engagements`, `rapports`, `users`
+- [ ] `APP_FINANCE.md` et `APP_ENGAGEMENTS.md` réalignés ; renvois des `APP_*.md` vers `CLAUDE.md` et `rules/` corrigés
 - [ ] `requirements.txt` en UTF-8 et sur Django 5.2
 - [ ] `SECRET_KEY` obligatoire hors développement ; base de production à décider (SQLite ou PostgreSQL)
 - [ ] Paramètres du projet à renseigner dans [CONVENTIONS](../rules/CONVENTIONS.md) : type, criticité, hébergement, supervision
 
 ## Reporté
-Toute la feuille de route ci-dessus : le propriétaire ne la lance pas le 18/12/2026.
+Rien.

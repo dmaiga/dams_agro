@@ -33,21 +33,16 @@ class CessionDashboardAPIView(DateFilterMixin, APIView):
     """
     GET /api/cessions/dashboard/   indicateurs agrégés (DateFilter sur
     `date_cession`) — même logique que finance.DashboardAPIView et
-    engagements.EngagementDashboardAPIView. Sert notamment à `dams`
-    (analyse_champ) à calculer un « CA total » (revenus finance + cessions)
-    sans que dams_champs n'expose une notion de chiffre d'affaires
-    dupliquée : c'est ce dashboard qui fait le calcul de la valeur des
-    cessions, `dams` ne fait qu'additionner.
+    engagements.EngagementDashboardAPIView. Sert à `dams` (analyse_champ) à
+    afficher la valeur envoyée « pour information » : ce n'est pas un
+    chiffre d'affaires, `dams` ne l'ajoute pas aux revenus du champ.
 
-    `montant_total` est calculé sur TOUTES les cessions de la période, quel
-    que soit `statut` (locale/transmise/echec) — une cession enregistrée
-    est un fait économique du champ dès sa création ; son statut de
-    transmission à DAMS Distribution n'a aucune incidence sur ce calcul
-    (voir cessions/APP_CESSIONS.md — règle 5).
+    Toutes les cessions de la période comptent, quel que soit le statut de
+    transmission, sauf les cessions annulées (voir cessions/APP_CESSIONS.md).
     """
 
     def get(self, request):
-        queryset = Cession.objects.all()
+        queryset = Cession.objects.exclude(statut=Cession.STATUT_ANNULEE)
         queryset = self.apply_date_filters(queryset, 'date_cession')
 
         montant_total = Decimal('0')

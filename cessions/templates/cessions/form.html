@@ -24,13 +24,27 @@
         </div>
         {% endif %}
 
-        <!-- Produit agricole -->
-        <div class="mb-3">
-            <label class="form-label small fw-bold text-secondary mb-1">Produit agricole</label>
+        <!-- Produit : de la liste, ou nouveau (nouvelle récolte) -->
+        <div class="mb-2">
+            <label class="form-label small fw-bold text-secondary mb-1" for="{{ form.produit.id_for_label }}">Produit</label>
             {{ form.produit }}
             {% if form.produit.errors %}
             <div class="text-danger small mt-1">{{ form.produit.errors }}</div>
             {% endif %}
+        </div>
+
+        <div class="row g-2 mb-3">
+            <div class="col-7">
+                <label class="form-label small text-secondary mb-1" for="{{ form.nouveau_produit.id_for_label }}">Pas dans la liste ? Nouveau produit</label>
+                {{ form.nouveau_produit }}
+            </div>
+            <div class="col-5">
+                <label class="form-label small text-secondary mb-1" for="{{ form.unite.id_for_label }}">Son unité</label>
+                {{ form.unite }}
+            </div>
+            <div class="col-12 text-muted small">
+                Il sera ajouté à la liste. DAMS Distribution le reconnaît ou le crée à la réception.
+            </div>
         </div>
 
         <!-- Quantité et Prix de cession -->

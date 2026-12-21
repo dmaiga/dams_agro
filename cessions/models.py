@@ -11,9 +11,26 @@ class ProduitAgricole(models.Model):
     n'est qu'un référentiel nom → cession, volontairement minimal.
     """
 
+    UNITE_CHOICES = (
+        ('kg', 'kg'),
+        ('sac', 'sac'),
+        ('caisse', 'caisse'),
+        ('botte', 'botte'),
+        ('unité', 'unité'),
+    )
+
     nom = models.CharField(
         max_length=150,
         unique=True
+    )
+
+    # Unité dans laquelle le produit est compté et envoyé. Transmise à DAMS
+    # Distribution, qui s'en sert seulement pour créer le produit la première
+    # fois qu'il le reçoit.
+    unite = models.CharField(
+        max_length=20,
+        choices=UNITE_CHOICES,
+        default='kg'
     )
 
     note = models.TextField(
@@ -44,11 +61,13 @@ class Cession(models.Model):
     STATUT_LOCALE = 'locale'
     STATUT_TRANSMISE = 'transmise'
     STATUT_ECHEC = 'echec'
+    STATUT_ANNULEE = 'annulee'
 
     STATUT_CHOICES = (
         (STATUT_LOCALE, 'Créée localement'),
         (STATUT_TRANSMISE, 'Transmise à DAMS Distribution'),
         (STATUT_ECHEC, 'Échec de transmission'),
+        (STATUT_ANNULEE, 'Annulée'),
     )
 
     produit = models.ForeignKey(
@@ -104,6 +123,13 @@ class Cession(models.Model):
         help_text="Message de la dernière erreur de transmission, le cas échéant."
     )
 
+    # Une cession erronée s'annule (le lot est retiré chez DAMS Distribution
+    # s'il est intact) puis se refait : jamais de modification en place.
+    annulee_le = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True
     )
@@ -119,3 +145,11 @@ class Cession(models.Model):
 
     def __str__(self):
         return f"Cession {self.produit} - {self.quantite}"
+
+    @property
+    def peut_etre_renvoyee(self):
+        return self.statut in (self.STATUT_LOCALE, self.STATUT_ECHEC)
+
+    @property
+    def est_annulee(self):
+        return self.statut == self.STATUT_ANNULEE

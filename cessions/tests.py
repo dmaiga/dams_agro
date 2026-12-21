@@ -4,10 +4,29 @@ from unittest.mock import patch
 
 import requests
 from django.test import TestCase, override_settings
+from django.urls import reverse
 
 from cessions.models import Cession, ProduitAgricole
-from cessions.services import construire_payload, transmettre_cession
+from cessions.services import annuler_cession, construire_payload, transmettre_cession
 from finance.models import Operation
+from users.models import User
+
+URL_DAMS = 'https://dams-distribution.example/api/cessions/'
+
+
+class _Reponse:
+    """Réponse HTTP minimale pour simuler DAMS Distribution."""
+
+    def __init__(self, status_code=200, corps=None):
+        self.status_code = status_code
+        self._corps = corps or {}
+
+    def json(self):
+        return self._corps
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(response=self)
 
 
 class CessionModelTests(TestCase):
@@ -74,6 +93,8 @@ class CessionTransmissionTests(TestCase):
 
         self.assertEqual(payload['idempotency_key'], str(self.cession.idempotency_key))
         self.assertEqual(payload['produit'], 'Concombre')
+        self.assertEqual(payload['produit_id'], self.produit.pk)
+        self.assertEqual(payload['unite'], 'kg')
         self.assertEqual(payload['quantite'], '100')
         self.assertEqual(payload['prix_cession'], '250.00')
         self.assertEqual(payload['date_cession'], '2026-08-01')
@@ -101,7 +122,7 @@ class CessionTransmissionTests(TestCase):
         self.assertFalse(resultat)
         self.cession.refresh_from_db()
         self.assertEqual(self.cession.statut, Cession.STATUT_ECHEC)
-        self.assertIn('boom', self.cession.derniere_erreur)
+        self.assertIn('injoignable', self.cession.derniere_erreur)
         self.assertTrue(Cession.objects.filter(pk=self.cession.pk).exists())
 
     @override_settings(DAMS_DISTRIBUTION_CESSIONS_URL='https://dams-distribution.example/api/cessions/')
@@ -160,15 +181,161 @@ class CessionAPITests(TestCase):
         # 100 * 250.00 + 50 * 100.00 = 25000.00 + 5000.00
         self.assertEqual(Decimal(str(data['montant_total'])), Decimal('30000.00'))
 
-    def test_dashboard_api_cessions_compte_toutes_les_statuts(self):
-        Cession.objects.create(
-            produit=self.produit,
-            quantite=Decimal('10'),
-            prix_cession=Decimal('10.00'),
-            date_cession=date(2026, 8, 3),
-            statut=Cession.STATUT_ECHEC,
-        )
+    def test_dashboard_api_cessions_compte_toutes_les_statuts_sauf_annulee(self):
+        for statut in (Cession.STATUT_ECHEC, Cession.STATUT_ANNULEE):
+            Cession.objects.create(
+                produit=self.produit,
+                quantite=Decimal('10'),
+                prix_cession=Decimal('10.00'),
+                date_cession=date(2026, 8, 3),
+                statut=statut,
+            )
 
         response = self.client.get('/api/cessions/dashboard/')
 
         self.assertEqual(response.json()['nombre_cessions'], 2)
+
+
+class CessionErreurLisibleTests(TestCase):
+
+    def setUp(self):
+        produit = ProduitAgricole.objects.create(nom='Concombre')
+        self.cession = Cession.objects.create(
+            produit=produit, quantite=Decimal('10'), prix_cession=Decimal('100'), date_cession=date(2026, 8, 1))
+
+    @override_settings(DAMS_DISTRIBUTION_CESSIONS_URL=URL_DAMS)
+    def test_le_detail_de_dams_est_repris_en_clair(self):
+        reponse = _Reponse(400, {'detail': 'Agent de réception introuvable.'})
+        with patch('cessions.services.requests.post', return_value=reponse):
+            self.assertFalse(transmettre_cession(self.cession))
+        self.assertEqual(
+            self.cession.derniere_erreur, 'Refusé par DAMS Distribution : Agent de réception introuvable.')
+
+    @override_settings(DAMS_DISTRIBUTION_CESSIONS_URL=URL_DAMS)
+    def test_cle_refusee(self):
+        with patch('cessions.services.requests.post', return_value=_Reponse(403)):
+            transmettre_cession(self.cession)
+        self.assertIn("clé d'accès", self.cession.derniere_erreur)
+
+
+class CessionAnnulationTests(TestCase):
+
+    def setUp(self):
+        produit = ProduitAgricole.objects.create(nom='Concombre')
+        self.cession = Cession.objects.create(
+            produit=produit, quantite=Decimal('10'), prix_cession=Decimal('100'), date_cession=date(2026, 8, 1),
+            statut=Cession.STATUT_TRANSMISE)
+
+    @override_settings(DAMS_DISTRIBUTION_CESSIONS_URL=URL_DAMS)
+    def test_lot_retire_chez_dams(self):
+        reponse = _Reponse(200, {'status': 'lot_retire'})
+        with patch('cessions.services.requests.post', return_value=reponse) as appel:
+            annulee, message = annuler_cession(self.cession)
+
+        self.assertTrue(annulee)
+        self.assertIn('lot a été retiré', message)
+        self.assertEqual(appel.call_args.args[0], f'{URL_DAMS}{self.cession.idempotency_key}/annuler/')
+        self.cession.refresh_from_db()
+        self.assertEqual(self.cession.statut, Cession.STATUT_ANNULEE)
+        self.assertIsNotNone(self.cession.annulee_le)
+
+    @override_settings(DAMS_DISTRIBUTION_CESSIONS_URL=URL_DAMS)
+    def test_refus_si_le_lot_a_servi(self):
+        reponse = _Reponse(409, {'detail': 'Le lot a déjà été remis.'})
+        with patch('cessions.services.requests.post', return_value=reponse):
+            annulee, message = annuler_cession(self.cession)
+
+        self.assertFalse(annulee)
+        self.assertIn('Le lot a déjà été remis.', message)
+        self.cession.refresh_from_db()
+        self.assertEqual(self.cession.statut, Cession.STATUT_TRANSMISE)
+
+    @override_settings(DAMS_DISTRIBUTION_CESSIONS_URL='')
+    def test_sans_adresse_seul_un_envoi_non_transmis_s_annule(self):
+        annulee, _ = annuler_cession(self.cession)
+        self.assertFalse(annulee)
+
+        Cession.objects.filter(pk=self.cession.pk).update(statut=Cession.STATUT_ECHEC)
+        self.cession.refresh_from_db()
+        annulee, _ = annuler_cession(self.cession)
+        self.assertTrue(annulee)
+        self.assertEqual(self.cession.statut, Cession.STATUT_ANNULEE)
+
+
+@override_settings(DAMS_DISTRIBUTION_CESSIONS_URL='')
+class CessionVuesTests(TestCase):
+
+    def setUp(self):
+        self.finance = User.objects.create_user(phone_number='70000001', password='x', type_user='finance')
+        self.client.force_login(self.finance)
+        self.produit = ProduitAgricole.objects.create(nom='Concombre')
+
+    def _donnees(self, **autres):
+        donnees = {'produit': self.produit.pk, 'quantite': '10', 'prix_cession': '100', 'date_cession': '2026-08-01'}
+        donnees.update(autres)
+        return donnees
+
+    def test_nouveau_produit_cree_avec_son_unite(self):
+        reponse = self.client.post(
+            reverse('cession_create'), self._donnees(produit='', nouveau_produit='  piment ', unite='sac'))
+
+        self.assertRedirects(reponse, reverse('cession_list'))
+        piment = ProduitAgricole.objects.get(nom='Piment')
+        self.assertEqual(piment.unite, 'sac')
+        self.assertEqual(Cession.objects.get().produit, piment)
+
+    def test_nouveau_produit_deja_connu_reutilise(self):
+        self.client.post(reverse('cession_create'), self._donnees(produit='', nouveau_produit='CONCOMBRE'))
+
+        self.assertEqual(ProduitAgricole.objects.count(), 1)
+        self.assertEqual(Cession.objects.get().produit, self.produit)
+
+    def test_produit_ou_nouveau_produit_obligatoire_mais_pas_les_deux(self):
+        self.client.post(reverse('cession_create'), self._donnees(produit=''))
+        self.client.post(reverse('cession_create'), self._donnees(nouveau_produit='piment'))
+
+        self.assertEqual(Cession.objects.count(), 0)
+
+    def test_renvoyer_puis_annuler(self):
+        self.client.post(reverse('cession_create'), self._donnees())
+        cession = Cession.objects.get()
+        self.assertEqual(cession.statut, Cession.STATUT_ECHEC)
+
+        with override_settings(DAMS_DISTRIBUTION_CESSIONS_URL=URL_DAMS), \
+                patch('cessions.services.requests.post', return_value=_Reponse(201)):
+            self.client.post(reverse('cession_renvoyer', args=[cession.pk]))
+        cession.refresh_from_db()
+        self.assertEqual(cession.statut, Cession.STATUT_TRANSMISE)
+
+        with override_settings(DAMS_DISTRIBUTION_CESSIONS_URL=URL_DAMS), \
+                patch('cessions.services.requests.post', return_value=_Reponse(200, {'status': 'lot_retire'})):
+            self.client.post(reverse('cession_annuler', args=[cession.pk]))
+        cession.refresh_from_db()
+        self.assertEqual(cession.statut, Cession.STATUT_ANNULEE)
+
+    def test_refaire_un_envoi_annule_reprend_ses_valeurs(self):
+        cession = Cession.objects.create(
+            produit=self.produit, quantite=Decimal('12'), prix_cession=Decimal('90'), date_cession=date(2026, 8, 1),
+            statut=Cession.STATUT_ANNULEE)
+
+        form = self.client.get(reverse('cession_create'), {'depuis': cession.pk}).context['form']
+
+        self.assertEqual(form.initial['quantite'], Decimal('12'))
+        self.assertEqual(form.initial['produit'], self.produit.pk)
+
+    def test_liste_affiche_l_erreur_en_clair(self):
+        Cession.objects.create(
+            produit=self.produit, quantite=Decimal('1'), prix_cession=Decimal('1'), date_cession=date(2026, 8, 1),
+            statut=Cession.STATUT_ECHEC, derniere_erreur='DAMS Distribution est injoignable.')
+
+        self.assertContains(self.client.get(reverse('cession_list')), 'DAMS Distribution est injoignable.')
+
+    def test_superviseur_refuse(self):
+        cession = Cession.objects.create(
+            produit=self.produit, quantite=Decimal('1'), prix_cession=Decimal('1'), date_cession=date(2026, 8, 1))
+        superviseur = User.objects.create_user(phone_number='70000002', password='x', type_user='superviseur')
+        self.client.force_login(superviseur)
+
+        self.assertEqual(self.client.get(reverse('cession_list')).status_code, 403)
+        self.assertEqual(self.client.post(reverse('cession_annuler', args=[cession.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse('cession_renvoyer', args=[cession.pk])).status_code, 403)
