@@ -26,18 +26,18 @@ class CulturesAPITests(TestCase):
         ParticipationCulture.objects.create(rapport=rapport, agent=agent, implication=4, maitrise=3)
 
     def test_liste_et_detail(self):
-        liste = self.client.get('/api/cultures/', **CLE).json()
+        liste = self.client.get('/api/v1/cultures/', **CLE).json()
         self.assertEqual(liste['count'], 1)
-        detail = self.client.get(f'/api/cultures/{self.fiche.pk}/', **CLE)
+        detail = self.client.get(f'/api/v1/cultures/{self.fiche.pk}/', **CLE)
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.json()['id'], self.fiche.pk)
 
     def test_rapports_de_culture(self):
-        reponse = self.client.get('/api/cultures/rapports/', {'culture': 'maï'}, **CLE).json()
+        reponse = self.client.get('/api/v1/cultures/rapports/', {'culture': 'maï'}, **CLE).json()
         self.assertEqual(reponse['count'], 1)
 
     def test_base_de_connaissances(self):
-        (ligne,) = self.client.get('/api/cultures/connaissances/', **CLE).json()
+        (ligne,) = self.client.get('/api/v1/cultures/connaissances/', **CLE).json()
         self.assertEqual((ligne['culture'], ligne['nb_campagnes']), ('Maïs', 1))
         self.assertEqual(Decimal(str(ligne['ecart_pct'])), Decimal('25.0'))
         self.assertEqual(ligne['agents'][0]['prenom'], 'Sékou')

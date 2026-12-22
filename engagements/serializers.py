@@ -84,7 +84,7 @@ class EngagementFinancierSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'operation_generee', 'created_at']
 
-    def get_technicien_nom(self, obj):
+    def get_technicien_nom(self, obj) -> str | None:
         return obj.technicien.full_name if obj.technicien else None
 
     def create(self, validated_data):

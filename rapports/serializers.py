@@ -65,5 +65,5 @@ class RapportJournalierSerializer(serializers.ModelSerializer):
             "nombre_participants",
             "created_at",
         )
-    def get_nombre_participants(self, obj):
+    def get_nombre_participants(self, obj) -> int:
         return obj.participants.count()

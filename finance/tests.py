@@ -127,7 +127,7 @@ class TotauxEtAPITests(_Base):
 
     def test_web_et_api_donnent_les_memes_totaux_sans_ajustement(self):
         web = self.client.get(reverse('accueil')).context
-        api = self.client.get('/api/dashboard/').json()
+        api = self.client.get('/api/v1/dashboard/').json()
 
         self.assertEqual((web['entre'], web['sorti']), (Decimal('9500'), Decimal('2000')))
         self.assertEqual((Decimal(str(api['revenus'])), Decimal(str(api['depenses']))), (Decimal('9500'), Decimal('2000')))
@@ -138,8 +138,8 @@ class TotauxEtAPITests(_Base):
         self.assertNotIn('nombre_agents', api)
 
     def test_plus_de_produits_suivis_ni_de_repartition(self):
-        self.assertEqual(self.client.get('/api/produits/').status_code, 404)
-        self.assertEqual(self.client.get('/api/agents/').status_code, 404)
+        self.assertEqual(self.client.get('/api/v1/produits/').status_code, 404)
+        self.assertEqual(self.client.get('/api/v1/agents/').status_code, 404)
 
     def test_ancienne_liste_des_operations_mene_a_l_historique(self):
         self.assertRedirects(self.client.get(reverse('operation_list')), reverse('historique'))
@@ -149,8 +149,8 @@ class TotauxEtAPITests(_Base):
         HistoriqueOperation.objects.create(operation=vente, action='modification', avant={'montant': '1'},
                                            apres={'montant': '9500'}, date_action=vente.created_at)
 
-        liste = self.client.get('/api/operations/').json()
-        detail = self.client.get(f'/api/operations/{vente.pk}/').json()
+        liste = self.client.get('/api/v1/operations/').json()
+        detail = self.client.get(f'/api/v1/operations/{vente.pk}/').json()
 
         ligne = next(o for o in liste if o['id'] == vente.pk)
         self.assertEqual((ligne['montant'], ligne['est_modifiee'], ligne['est_annulee']), ('9500.00', True, False))

@@ -1,24 +1,32 @@
 from decimal import Decimal
 
 from django.db.models import Avg, Count
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import generics
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from rapports.api_views import DateFilterMixin
-from cultures.models import BesoinCulture, FicheCulture, ParticipationCulture, RapportCulture
+from cultures.models import (
+    BesoinCulture,
+    FicheCulture,
+    ParticipationCulture,
+    RapportCulture,
+)
 from cultures.serializers import (
     BaseConnaissancesSerializer,
     FicheCultureSerializer,
     RapportCultureListSerializer,
 )
+from dams_champs.api_filtres import PARAMETRES_PERIODE, DateFilterMixin
 
 
 class CulturePagination(PageNumberPagination):
     page_size = 20
 
 
+@extend_schema_view(get=extend_schema(operation_id='cultures_liste', parameters=PARAMETRES_PERIODE + [
+    OpenApiParameter('technicien', int), OpenApiParameter('annee', int), OpenApiParameter('mois', int)]))
 class FicheCultureListAPIView(DateFilterMixin, generics.ListAPIView):
     serializer_class = FicheCultureSerializer
     pagination_class = CulturePagination
@@ -51,6 +59,7 @@ class FicheCultureListAPIView(DateFilterMixin, generics.ListAPIView):
         return qs
 
 
+@extend_schema_view(get=extend_schema(operation_id='culture_detail'))
 class FicheCultureDetailAPIView(generics.RetrieveAPIView):
     serializer_class = FicheCultureSerializer
     queryset = (
@@ -64,6 +73,8 @@ class FicheCultureDetailAPIView(generics.RetrieveAPIView):
     )
 
 
+@extend_schema_view(get=extend_schema(operation_id='cultures_rapports', parameters=[
+    OpenApiParameter('culture', str, description="Nom de la culture (contient)."), OpenApiParameter('technicien', int)]))
 class RapportCultureListAPIView(generics.ListAPIView):
     """
     Liste paginée de tous les RapportCulture pour la direction (dams).
@@ -94,6 +105,7 @@ class RapportCultureListAPIView(generics.ListAPIView):
 
 
 class BaseConnaissancesAPIView(APIView):
+    @extend_schema(operation_id='cultures_connaissances', responses=BaseConnaissancesSerializer(many=True))
     def get(self, request):
         rendements = {
             row["culture__nom"]: row

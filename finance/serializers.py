@@ -64,7 +64,7 @@ class OperationSerializer(serializers.ModelSerializer):
             'operation_date',
         ]
 
-    def get_est_modifiee(self, obj):
+    def get_est_modifiee(self, obj) -> bool:
         return any(h.action == HistoriqueOperation.MODIFICATION for h in obj.historique.all())
 
 

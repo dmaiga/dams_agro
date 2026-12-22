@@ -115,16 +115,16 @@ class BesoinCultureSerializer(serializers.ModelSerializer):
             "rapport_culture",
         ]
 
-    def get_ecart_rendement(self, obj):
+    def get_ecart_rendement(self, obj) -> float | None:
         return obj.ecart_rendement
 
-    def get_ecart_pct(self, obj):
+    def get_ecart_pct(self, obj) -> float | None:
         v = obj.ecart_pct
         if v is None:
             return None
         return round(v, 1)
 
-    def get_duree_cycle_jours(self, obj):
+    def get_duree_cycle_jours(self, obj) -> int | None:
         return obj.duree_cycle_jours
 
 
@@ -147,7 +147,7 @@ class FicheCultureSerializer(serializers.ModelSerializer):
             "nb_cultures",
         ]
 
-    def get_nb_cultures(self, obj):
+    def get_nb_cultures(self, obj) -> int:
         return obj.besoins.count()
 
 

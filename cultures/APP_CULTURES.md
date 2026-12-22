@@ -213,7 +213,7 @@ Dans `fiche_list`, le queryset est annoté par le moteur SQL :
 
 ## API REST
 
-### `GET /api/cultures/`
+### `GET /api/v1/cultures/`
 
 | Paramètre    | Exemple                     | Description                         |
 |--------------|-----------------------------|-------------------------------------|
@@ -236,11 +236,11 @@ Dans `fiche_list`, le queryset est annoté par le moteur SQL :
 
 **`ParticipationCultureSerializer`** expose : `agent_prenom`, `agent_nom`, `implication_display`, `maitrise_display`, `observation`.
 
-### `GET /api/cultures/<pk>/`
+### `GET /api/v1/cultures/<pk>/`
 
 Détail complet d'une fiche — prefetch `besoins__passages_recolte`.
 
-### `GET /api/cultures/rapports/`
+### `GET /api/v1/cultures/rapports/`
 
 Liste paginée de tous les `RapportCulture` — pour la direction (`dams`).
 
@@ -253,7 +253,7 @@ Liste paginée de tous les `RapportCulture` — pour la direction (`dams`).
 `rendement_reel`, `bilan_activites`, `problemes`, `solutions`, `resultats`, `perspectives`,
 `technicien_id`, `participations` (agents avec implication/maîtrise).
 
-### `GET /api/cultures/connaissances/`
+### `GET /api/v1/cultures/connaissances/`
 
 Agrégat global (tous agents). Retourne par culture :
 - Rendements (`nb_campagnes`, `moy_estime`, `moy_reel`, `ecart_pct`)

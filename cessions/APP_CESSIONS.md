@@ -112,10 +112,10 @@ prix n'est pas rempli à la place de l'utilisateur.
 
 Sans authentification aujourd'hui (à protéger : voir [docs/ROADMAP.md](../docs/ROADMAP.md), socle).
 
-- `GET /api/cessions/` (filtre de dates sur `date_cession`, filtre `produit`) et `GET /api/cessions/<pk>/` :
+- `GET /api/v1/cessions/` (filtre de dates sur `date_cession`, filtre `produit`) et `GET /api/v1/cessions/<pk>/` :
   champs `id`, `idempotency_key`, `produit`, `produit_nom`, `quantite`, `prix_cession`, `date_cession`, `statut`,
   `statut_display`, `transmise_le`, `annulee_le`, `note`, `created_at`.
-- `GET /api/cessions/dashboard/` : `nombre_cessions`, `quantite_totale`, `montant_total` (somme de
+- `GET /api/v1/cessions/dashboard/` : `nombre_cessions`, `quantite_totale`, `montant_total` (somme de
   `quantite × prix_cession`) sur les cessions de la période, **annulées exclues**, quel que soit le statut de
   transmission. `dams` l'affiche à part, « pour information » : ce n'est pas un chiffre d'affaires.
 

@@ -1,50 +1,19 @@
-from datetime import timedelta
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
-from rest_framework.views import APIView
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
+from dams_champs.api_filtres import PARAMETRES_PERIODE, DateFilterMixin
 from finance.models import Categorie, Operation
+from finance.serializers import (
+    CategorieSerializer,
+    OperationDetailSerializer,
+    OperationSerializer,
+)
 from finance.services import totaux
-from finance.serializers import CategorieSerializer, OperationDetailSerializer, OperationSerializer
 
-class DateFilterMixin:
-    """
-    Mixin pour centraliser la logique de filtrage par dates.
-    """
-    def apply_period_filter(self, queryset, field_name):
-        period = self.request.GET.get('period')
-        today = timezone.now().date()
-        
-        filters = {
-            'today': today,
-            'week': today - timedelta(days=7),
-            'month': today - timedelta(days=30),
-            'year': today - timedelta(days=365)
-        }
-        
-        if period in filters:
-            if period == 'today':
-                return queryset.filter(**{field_name: today})
-            return queryset.filter(**{f'{field_name}__gte': filters[period]})
-        return queryset
 
-    def apply_custom_date_filter(self, queryset, field_name):
-        date_from = self.request.GET.get('date_from')
-        date_to = self.request.GET.get('date_to')
-        
-        if date_from:
-            queryset = queryset.filter(**{f'{field_name}__gte': date_from})
-        if date_to:
-            queryset = queryset.filter(**{f'{field_name}__lte': date_to})
-        return queryset
-
-    def apply_date_filters(self, queryset, field_name):
-        queryset = self.apply_period_filter(queryset, field_name)
-        queryset = self.apply_custom_date_filter(queryset, field_name)
-        return queryset
-
-    
 class DashboardAPIView(DateFilterMixin,APIView):
     """
     Indicateurs du champ pour `dams` : simples sommes des opérations non
@@ -53,6 +22,13 @@ class DashboardAPIView(DateFilterMixin,APIView):
     `solde` vaut revenus moins dépenses.
     """
 
+    @extend_schema(
+        operation_id='tableau_de_bord', parameters=PARAMETRES_PERIODE,
+        responses=inline_serializer('TableauDeBordFinance', fields={
+            'revenus': serializers.FloatField(), 'depenses': serializers.FloatField(),
+            'solde': serializers.FloatField(help_text="Revenus − dépenses, sans l'ajustement interne du champ."),
+            'resultat': serializers.FloatField(), 'nombre_operations': serializers.IntegerField(),
+        }))
     def get(self, request):
 
         qs = self.apply_date_filters(Operation.objects.all(), 'operation_date')
@@ -68,6 +44,12 @@ class DashboardAPIView(DateFilterMixin,APIView):
         })
 
 class OperationListAPIView(DateFilterMixin, APIView):
+    @extend_schema(
+        operation_id='operations_liste', responses=OperationSerializer(many=True),
+        parameters=PARAMETRES_PERIODE + [
+            OpenApiParameter('type', str, enum=['revenu', 'depense']),
+            OpenApiParameter('categorie', int, description="Identifiant de catégorie."),
+        ])
     def get(self, request):
         queryset = Operation.objects.select_related('categorie').prefetch_related('historique').order_by('-operation_date', '-created_at')
         queryset = self.apply_date_filters(queryset, 'operation_date')
@@ -89,6 +71,7 @@ class OperationListAPIView(DateFilterMixin, APIView):
         return Response(OperationSerializer(queryset, many=True).data)
 
 class OperationDetailAPIView(APIView):
+    @extend_schema(operation_id='operation_detail', responses=OperationDetailSerializer)
     def get( self,request, pk):
 
         operation = get_object_or_404(
@@ -112,6 +95,7 @@ class CategorieListAPIView(
     APIView
 ):
 
+    @extend_schema(operation_id='categories_liste', responses=CategorieSerializer(many=True))
     def get(
         self,
         request

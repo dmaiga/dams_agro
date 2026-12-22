@@ -1,55 +1,20 @@
 
-from datetime import timedelta
-from django.utils import timezone
 
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import generics
 from rest_framework.pagination import PageNumberPagination
 
+from dams_champs.api_filtres import PARAMETRES_PERIODE, DateFilterMixin
 from rapports.models import RapportJournalier
-from rapports.serializers import RapportJournalierSerializer,SuperviseurSerializer
-
+from rapports.serializers import RapportJournalierSerializer, SuperviseurSerializer
 from users.models import User
+
 
 class RapportPagination( PageNumberPagination):
     page_size = 20
 
-class DateFilterMixin:
-    """
-    Mixin pour centraliser la logique de filtrage par dates.
-    """
-    def apply_period_filter(self, queryset, field_name):
-        period = self.request.GET.get('period')
-        today = timezone.now().date()
-        
-        filters = {
-            'today': today,
-            'week': today - timedelta(days=7),
-            'month': today - timedelta(days=30),
-            'year': today - timedelta(days=365)
-        }
-        
-        if period in filters:
-            if period == 'today':
-                return queryset.filter(**{field_name: today})
-            return queryset.filter(**{f'{field_name}__gte': filters[period]})
-        return queryset
-
-    def apply_custom_date_filter(self, queryset, field_name):
-        date_from = self.request.GET.get('date_from')
-        date_to = self.request.GET.get('date_to')
-        
-        if date_from:
-            queryset = queryset.filter(**{f'{field_name}__gte': date_from})
-        if date_to:
-            queryset = queryset.filter(**{f'{field_name}__lte': date_to})
-        return queryset
-
-    def apply_date_filters(self, queryset, field_name):
-        queryset = self.apply_period_filter(queryset, field_name)
-        queryset = self.apply_custom_date_filter(queryset, field_name)
-        return queryset
-
-
+@extend_schema_view(get=extend_schema(operation_id='rapports_liste', parameters=PARAMETRES_PERIODE + [
+    OpenApiParameter('superviseur', int, description="Identifiant du responsable technique.")]))
 class RapportListAPIView(DateFilterMixin, generics.ListAPIView):
     serializer_class = RapportJournalierSerializer
     pagination_class = RapportPagination
@@ -77,6 +42,7 @@ class RapportListAPIView(DateFilterMixin, generics.ListAPIView):
         return queryset
     
 
+@extend_schema_view(get=extend_schema(operation_id='rapport_detail'))
 class RapportDetailAPIView( generics.RetrieveAPIView):
     serializer_class = RapportJournalierSerializer
     queryset = (
@@ -88,6 +54,7 @@ class RapportDetailAPIView( generics.RetrieveAPIView):
         )
     )
 
+@extend_schema_view(get=extend_schema(operation_id='superviseurs_liste'))
 class SuperviseurListAPIView( generics.ListAPIView):
 
     serializer_class = ( SuperviseurSerializer)

@@ -16,7 +16,7 @@
 - Autres points du référentiel : à évaluer.
 
 ## 3. Accès et exposition
-- Toute l'API `/api/` protégée par la clé partagée avec `dams` (`X-Api-Key`, comparaison à temps constant,
+- Toute l'API `/api/v1/` protégée par la clé partagée avec `dams` (`X-Api-Key`, comparaison à temps constant,
   `dams_champs/api_cle.py`), sans session : OK (22/12/2026).
 - `/health` public, sans donnée (200 ou 503) : OK.
 - `DEBUG` désactivé par défaut : OK.

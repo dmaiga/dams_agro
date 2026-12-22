@@ -10,7 +10,7 @@ engagement financier au profit du champ et d'en suivre les remboursements.
 d'écran dans l'interface téléphone ; ses écrans gardent l'ancien gabarit, ouverts depuis « Plus » → Engagements.
 
 C'est le **seul module du repo consommé en écriture** par une application
-externe — les autres endpoints `/api/...` sont en lecture seule pour `dams`. Toute l'API exige la même clé
+externe — les autres endpoints `/api/v1/...` sont en lecture seule pour `dams`. Toute l'API exige la même clé
 (voir « Authentification API »). Architecture : [docs/architecture/ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md).
 
 La création d'un engagement se fait **exclusivement via l'API** (DAMS
@@ -105,23 +105,23 @@ configurable via `.env` (modèle : `.env.example`).
 
 ## API REST
 
-### `POST /api/engagements/`
+### `POST /api/v1/engagements/`
 
 Crée un engagement. Payload : `nature`, `montant_initial`, `label`,
 `reference_superviseur`, `reference_externe` (optionnel), `technicien`
 (optionnel), `date_engagement` (optionnel, défaut aujourd'hui), `note`
 (optionnel).
 
-### `GET /api/engagements/`
+### `GET /api/v1/engagements/`
 
 Liste (filtres `nature`, `technicien`, `reference_superviseur`, `etat`, +
 `DateFilterMixin` sur `date_engagement`). `reference_superviseur` permet à un
 superviseur DAMS Distribution de ne récupérer que ses propres engagements
 sans tout paginer côté client.
 
-### `GET /api/engagements/dashboard/`
+### `GET /api/v1/engagements/dashboard/`
 
-Indicateurs agrégés — même logique que `finance`'s `/api/dashboard/`.
+Indicateurs agrégés — même logique que `finance`'s `/api/v1/dashboard/`.
 Filtrable par `reference_superviseur` (vue superviseur) ou global (vue
 direction), + `DateFilterMixin` sur `date_engagement`.
 
@@ -140,17 +140,17 @@ Réponse :
 }
 ```
 
-### `GET /api/engagements/<pk>/`
+### `GET /api/v1/engagements/<pk>/`
 
 Détail complet avec `remboursements` imbriqués.
 
-### `POST /api/engagements/<pk>/remboursements/`
+### `POST /api/v1/engagements/<pk>/remboursements/`
 
 Enregistre un remboursement partiel ou total. Payload : `montant`,
 `date_remboursement` (optionnel), `reference_externe` (optionnel), `note`
 (optionnel). Retourne 400 si le montant dépasse le reste à rembourser.
 
-### `GET /api/engagements/<pk>/remboursements/`
+### `GET /api/v1/engagements/<pk>/remboursements/`
 
 Liste les remboursements d'un engagement.
 

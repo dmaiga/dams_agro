@@ -71,7 +71,7 @@ dans l'admin Django par le seul superadministrateur, jamais affiché au responsa
   tracé si rien ne change. Le type ne change pas : une opération du mauvais type s'annule et se ressaisit.
 - **Annuler** (`vente_annuler`, `depense_annuler`, POST) : motif obligatoire.
 - **Totaux** (`services.totaux`) : revenus, dépenses et résultat, opérations annulées exclues. L'accueil du
-  responsable financier et `/api/dashboard/` utilisent la même fonction.
+  responsable financier et `/api/v1/dashboard/` utilisent la même fonction.
 
 ## Ventes (interface téléphone, lot 3.2 ; `views_ventes.py`)
 
@@ -143,7 +143,7 @@ de l'ancienne correction, avec sa note. La même migration passe en dépenses le
 Réservée à `dams` : en-tête `X-Api-Key` exigé sur toute l'API (`dams_champs/api_cle.py`, clé
 `DAMS_DISTRIBUTION_API_KEY`), sans session ; sinon 403. Tests : `dams_champs/tests.py`.
 
-### `GET /api/dashboard/` (filtres de période : `period`, `date_from`, `date_to`)
+### `GET /api/v1/dashboard/` (filtres de période : `period`, `date_from`, `date_to`)
 
 | Clé | Description |
 |---|---|
@@ -151,7 +151,7 @@ Réservée à `dams` : en-tête `X-Api-Key` exigé sur toute l'API (`dams_champs
 | `solde`, `resultat` | revenus − dépenses ; **sans** l'ajustement interne |
 | `nombre_operations` | opérations non annulées de la période |
 
-### `GET /api/operations/` (filtres de période, `type`, `categorie`) et `GET /api/operations/<pk>/`
+### `GET /api/v1/operations/` (filtres de période, `type`, `categorie`) et `GET /api/v1/operations/<pk>/`
 
 Liste : `id`, `operation_type`, `categorie`, `categorie_nom`, `label`, `quantity`, `montant`, `est_modifiee`,
 `est_annulee`, `operation_date`. Détail : en plus `unit_price`, `note`, `annulee_le`, `motif_annulation`,
@@ -160,7 +160,7 @@ annulées sont dans la liste, marquées.
 
 ### Autres
 
-`GET /api/categories/`. `/api/produits/` et `/api/agents/` n'existent plus (22/12/2026).
+`GET /api/v1/categories/`. `/api/produits/` et `/api/agents/` n'existent plus (22/12/2026).
 
 ## Tests
 

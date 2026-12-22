@@ -147,7 +147,7 @@ class CessionAPITests(TestCase):
         )
 
     def test_liste_api_cessions(self):
-        response = self.client.get('/api/cessions/')
+        response = self.client.get('/api/v1/cessions/')
 
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -156,7 +156,7 @@ class CessionAPITests(TestCase):
         self.assertEqual(data[0]['produit_nom'], 'concombre')
 
     def test_detail_api_cession(self):
-        response = self.client.get(f'/api/cessions/{self.cession.pk}/')
+        response = self.client.get(f'/api/v1/cessions/{self.cession.pk}/')
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['id'], self.cession.pk)
@@ -169,7 +169,7 @@ class CessionAPITests(TestCase):
             date_cession=date(2026, 8, 2),
         )
 
-        response = self.client.get('/api/cessions/dashboard/')
+        response = self.client.get('/api/v1/cessions/dashboard/')
 
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -188,7 +188,7 @@ class CessionAPITests(TestCase):
                 statut=statut,
             )
 
-        response = self.client.get('/api/cessions/dashboard/')
+        response = self.client.get('/api/v1/cessions/dashboard/')
 
         self.assertEqual(response.json()['nombre_cessions'], 2)
 

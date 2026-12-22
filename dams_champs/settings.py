@@ -63,6 +63,27 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [],
     'DEFAULT_PERMISSION_CLASSES': ['dams_champs.api_cle.HasDamsDistributionAPIKey'],
     'UNAUTHENTICATED_USER': None,
+    # JSON seulement (pas de pages HTML de navigation de l'API) ; schéma OpenAPI généré depuis le code.
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser'],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'API DAMS Agro',
+    'DESCRIPTION': "Lecture de la finance, des rapports, des cultures et des envois du champ ; engagements en "
+                   "lecture et écriture. Réservée à DAMS Distribution : en-tête X-Api-Key.",
+    'VERSION': '1',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'SERVE_PERMISSIONS': ['dams_champs.api_cle.HasDamsDistributionAPIKey'],
+    'SERVE_AUTHENTICATION': [],
+    'SCHEMA_PATH_PREFIX': r'/api/v1',
+    'APPEND_COMPONENTS': {
+        'securitySchemes': {'CleApi': {'type': 'apiKey', 'in': 'header', 'name': 'X-Api-Key'}},
+    },
+    'SECURITY': [{'CleApi': []}],
+    # « revenu » / « dépense » : type d'une opération comme usage d'une catégorie, un seul nom dans le schéma.
+    'ENUM_NAME_OVERRIDES': {'TypeFinanceEnum': 'finance.models.Categorie.TYPE_CHOICES'},
 }
 
 # Application definition
@@ -77,6 +98,7 @@ INSTALLED_APPS = [
     'django.contrib.humanize',
    
     'rest_framework',
+    'drf_spectacular',
     'users',
     'finance',
     'rapports',

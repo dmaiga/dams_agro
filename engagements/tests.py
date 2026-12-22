@@ -18,10 +18,10 @@ class EngagementsAPITests(TestCase):
     def _creer(self, nature='avance_tresorerie', montant='50000', **autres):
         donnees = {'nature': nature, 'montant_initial': montant, 'label': 'Pompe', 'reference_superviseur': 'SUP-1',
                    'date_engagement': '2026-12-10', **autres}
-        return self.client.post('/api/engagements/', donnees, content_type='application/json', **CLE)
+        return self.client.post('/api/v1/engagements/', donnees, content_type='application/json', **CLE)
 
     def test_cle_exigee_en_ecriture(self):
-        reponse = self.client.post('/api/engagements/', {}, content_type='application/json')
+        reponse = self.client.post('/api/v1/engagements/', {}, content_type='application/json')
         self.assertEqual(reponse.status_code, 403)
         self.assertFalse(EngagementFinancier.objects.exists())
 
@@ -44,10 +44,10 @@ class EngagementsAPITests(TestCase):
     def test_remboursements_partiel_puis_total(self):
         self._creer()
         pk = EngagementFinancier.objects.get().pk
-        url = f'/api/engagements/{pk}/remboursements/'
+        url = f'/api/v1/engagements/{pk}/remboursements/'
         self.assertEqual(self.client.post(url, {'montant': '20000', 'date_remboursement': '2026-12-15'},
                                           content_type='application/json', **CLE).status_code, 201)
-        detail = self.client.get(f'/api/engagements/{pk}/', **CLE).json()
+        detail = self.client.get(f'/api/v1/engagements/{pk}/', **CLE).json()
         self.assertEqual((detail['etat'], detail['reste_a_rembourser']), ('partiel', '30000.00'))
         self.client.post(url, {'montant': '30000'}, content_type='application/json', **CLE)
         engagement = EngagementFinancier.objects.get()
@@ -59,7 +59,7 @@ class EngagementsAPITests(TestCase):
     def test_remboursement_au_dela_du_reste_refuse(self):
         self._creer(montant='10000')
         pk = EngagementFinancier.objects.get().pk
-        reponse = self.client.post(f'/api/engagements/{pk}/remboursements/', {'montant': '15000'},
+        reponse = self.client.post(f'/api/v1/engagements/{pk}/remboursements/', {'montant': '15000'},
                                    content_type='application/json', **CLE)
         self.assertEqual(reponse.status_code, 400)
         self.assertFalse(Operation.objects.filter(operation_type='depense').exists())
@@ -67,9 +67,9 @@ class EngagementsAPITests(TestCase):
     def test_liste_filtree_et_tableau_de_bord(self):
         self._creer()
         self._creer(nature='depense_compte', montant='5000', reference_superviseur='SUP-2')
-        liste = self.client.get('/api/engagements/', {'reference_superviseur': 'SUP-2'}, **CLE).json()
+        liste = self.client.get('/api/v1/engagements/', {'reference_superviseur': 'SUP-2'}, **CLE).json()
         self.assertEqual([e['montant_initial'] for e in liste], ['5000.00'])
-        tableau = self.client.get('/api/engagements/dashboard/', **CLE).json()
+        tableau = self.client.get('/api/v1/engagements/dashboard/', **CLE).json()
         self.assertEqual((tableau['nombre_engagements'], Decimal(str(tableau['total_engage']))),
                          (2, Decimal('55000')))
 

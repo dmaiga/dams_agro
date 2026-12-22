@@ -1,0 +1,1742 @@
+openapi: 3.0.3
+info:
+  title: API DAMS Agro
+  version: '1'
+  description: 'Lecture de la finance, des rapports, des cultures et des envois du
+    champ ; engagements en lecture et écriture. Réservée à DAMS Distribution : en-tête
+    X-Api-Key.'
+paths:
+  /api/v1/categories/:
+    get:
+      operationId: categories_liste
+      tags:
+      - categories
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Categorie'
+          description: ''
+  /api/v1/cessions/:
+    get:
+      operationId: cessions_liste
+      description: |-
+        GET /api/cessions/   liste des cessions déclarées vers DAMS Distribution
+        (DateFilter sur `date_cession`). Lecture seule — consommateur `dams`.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Date de début incluse (AAAA-MM-JJ).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Date de fin incluse (AAAA-MM-JJ).
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum:
+          - month
+          - today
+          - week
+          - year
+        description: 'Période glissante : aujourd''hui, 7, 30 ou 365 derniers jours.'
+      - in: query
+        name: produit
+        schema:
+          type: integer
+        description: Identifiant du produit.
+      tags:
+      - cessions
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cession'
+          description: ''
+  /api/v1/cessions/{id}/:
+    get:
+      operationId: cession_detail
+      description: GET /api/cessions/<pk>/   détail d'une cession.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - cessions
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cession'
+          description: ''
+  /api/v1/cessions/dashboard/:
+    get:
+      operationId: cessions_tableau_de_bord
+      description: |-
+        GET /api/cessions/dashboard/   indicateurs agrégés (DateFilter sur
+        `date_cession`) — même logique que finance.DashboardAPIView et
+        engagements.EngagementDashboardAPIView. Sert à `dams` (analyse_champ) à
+        afficher la valeur envoyée « pour information » : ce n'est pas un
+        chiffre d'affaires, `dams` ne l'ajoute pas aux revenus du champ.
+
+        Toutes les cessions de la période comptent, quel que soit le statut de
+        transmission, sauf les cessions annulées (voir cessions/APP_CESSIONS.md).
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Date de début incluse (AAAA-MM-JJ).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Date de fin incluse (AAAA-MM-JJ).
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum:
+          - month
+          - today
+          - week
+          - year
+        description: 'Période glissante : aujourd''hui, 7, 30 ou 365 derniers jours.'
+      tags:
+      - cessions
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableauDeBordCessions'
+          description: ''
+  /api/v1/cultures/:
+    get:
+      operationId: cultures_liste
+      description: Mixin pour centraliser la logique de filtrage par dates.
+      parameters:
+      - in: query
+        name: annee
+        schema:
+          type: integer
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Date de début incluse (AAAA-MM-JJ).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Date de fin incluse (AAAA-MM-JJ).
+      - in: query
+        name: mois
+        schema:
+          type: integer
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum:
+          - month
+          - today
+          - week
+          - year
+        description: 'Période glissante : aujourd''hui, 7, 30 ou 365 derniers jours.'
+      - in: query
+        name: technicien
+        schema:
+          type: integer
+      tags:
+      - cultures
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFicheCultureList'
+          description: ''
+  /api/v1/cultures/{id}/:
+    get:
+      operationId: culture_detail
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - cultures
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FicheCulture'
+          description: ''
+  /api/v1/cultures/connaissances/:
+    get:
+      operationId: cultures_connaissances
+      tags:
+      - cultures
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BaseConnaissances'
+          description: ''
+  /api/v1/cultures/rapports/:
+    get:
+      operationId: cultures_rapports
+      description: |-
+        Liste paginée de tous les RapportCulture pour la direction (dams).
+        Filtre : ?culture=Maïs  ?technicien=<id>
+      parameters:
+      - in: query
+        name: culture
+        schema:
+          type: string
+        description: Nom de la culture (contient).
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: technicien
+        schema:
+          type: integer
+      tags:
+      - cultures
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRapportCultureListList'
+          description: ''
+  /api/v1/dashboard/:
+    get:
+      operationId: tableau_de_bord
+      description: |-
+        Indicateurs du champ pour `dams` : simples sommes des opérations non
+        annulées. L'ajustement du solde (`ParametreFinancier`, admin Django) est
+        interne au champ et n'est jamais exposé ici (décision du 21/12/2026) :
+        `solde` vaut revenus moins dépenses.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Date de début incluse (AAAA-MM-JJ).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Date de fin incluse (AAAA-MM-JJ).
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum:
+          - month
+          - today
+          - week
+          - year
+        description: 'Période glissante : aujourd''hui, 7, 30 ou 365 derniers jours.'
+      tags:
+      - dashboard
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableauDeBordFinance'
+          description: ''
+  /api/v1/engagements/:
+    get:
+      operationId: engagements_liste
+      description: |-
+        GET  /api/engagements/   liste (filtres nature, technicien, reference_superviseur, etat + DateFilter sur date_engagement)
+        POST /api/engagements/   création d'un engagement (avance_tresorerie ou depense_compte)
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Date de début incluse (AAAA-MM-JJ).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Date de fin incluse (AAAA-MM-JJ).
+      - in: query
+        name: etat
+        schema:
+          type: string
+          enum:
+          - ouvert
+          - partiel
+          - solde
+      - in: query
+        name: nature
+        schema:
+          type: string
+          enum:
+          - avance_tresorerie
+          - depense_compte
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum:
+          - month
+          - today
+          - week
+          - year
+        description: 'Période glissante : aujourd''hui, 7, 30 ou 365 derniers jours.'
+      - in: query
+        name: reference_superviseur
+        schema:
+          type: string
+      - in: query
+        name: technicien
+        schema:
+          type: integer
+      tags:
+      - engagements
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EngagementFinancier'
+          description: ''
+    post:
+      operationId: engagement_creer
+      description: |-
+        GET  /api/engagements/   liste (filtres nature, technicien, reference_superviseur, etat + DateFilter sur date_engagement)
+        POST /api/engagements/   création d'un engagement (avance_tresorerie ou depense_compte)
+      tags:
+      - engagements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EngagementFinancier'
+        required: true
+      security:
+      - CleApi: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EngagementFinancier'
+          description: ''
+  /api/v1/engagements/{id}/:
+    get:
+      operationId: engagement_detail
+      description: GET /api/engagements/<pk>/   détail d'un engagement avec ses remboursements
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - engagements
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EngagementFinancierDetail'
+          description: ''
+  /api/v1/engagements/{id}/remboursements/:
+    get:
+      operationId: remboursements_liste
+      description: |-
+        GET  /api/engagements/<pk>/remboursements/   liste des remboursements d'un engagement
+        POST /api/engagements/<pk>/remboursements/   enregistrement d'un remboursement partiel ou total
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - engagements
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RemboursementEngagement'
+          description: ''
+    post:
+      operationId: remboursement_creer
+      description: |-
+        GET  /api/engagements/<pk>/remboursements/   liste des remboursements d'un engagement
+        POST /api/engagements/<pk>/remboursements/   enregistrement d'un remboursement partiel ou total
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - engagements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemboursementEngagement'
+        required: true
+      security:
+      - CleApi: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemboursementEngagement'
+          description: ''
+  /api/v1/engagements/dashboard/:
+    get:
+      operationId: engagements_tableau_de_bord
+      description: |-
+        GET /api/engagements/dashboard/   indicateurs agrégés (direction, ou
+        superviseur via ?reference_superviseur=) — même logique que
+        finance.DashboardAPIView, pour éviter à un consommateur de tout
+        paginer et recalculer côté client.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Date de début incluse (AAAA-MM-JJ).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Date de fin incluse (AAAA-MM-JJ).
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum:
+          - month
+          - today
+          - week
+          - year
+        description: 'Période glissante : aujourd''hui, 7, 30 ou 365 derniers jours.'
+      - in: query
+        name: reference_superviseur
+        schema:
+          type: string
+      tags:
+      - engagements
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableauDeBordEngagements'
+          description: ''
+  /api/v1/operations/:
+    get:
+      operationId: operations_liste
+      description: Mixin pour centraliser la logique de filtrage par dates.
+      parameters:
+      - in: query
+        name: categorie
+        schema:
+          type: integer
+        description: Identifiant de catégorie.
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Date de début incluse (AAAA-MM-JJ).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Date de fin incluse (AAAA-MM-JJ).
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum:
+          - month
+          - today
+          - week
+          - year
+        description: 'Période glissante : aujourd''hui, 7, 30 ou 365 derniers jours.'
+      - in: query
+        name: type
+        schema:
+          type: string
+          enum:
+          - depense
+          - revenu
+      tags:
+      - operations
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Operation'
+          description: ''
+  /api/v1/operations/{id}/:
+    get:
+      operationId: operation_detail
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - operations
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationDetail'
+          description: ''
+  /api/v1/rapports/:
+    get:
+      operationId: rapports_liste
+      description: Mixin pour centraliser la logique de filtrage par dates.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Date de début incluse (AAAA-MM-JJ).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Date de fin incluse (AAAA-MM-JJ).
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum:
+          - month
+          - today
+          - week
+          - year
+        description: 'Période glissante : aujourd''hui, 7, 30 ou 365 derniers jours.'
+      - in: query
+        name: superviseur
+        schema:
+          type: integer
+        description: Identifiant du responsable technique.
+      tags:
+      - rapports
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRapportJournalierList'
+          description: ''
+  /api/v1/rapports/{id}/:
+    get:
+      operationId: rapport_detail
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - rapports
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RapportJournalier'
+          description: ''
+  /api/v1/superviseurs/:
+    get:
+      operationId: superviseurs_liste
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - superviseurs
+      security:
+      - CleApi: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSuperviseurList'
+          description: ''
+components:
+  schemas:
+    ActionEnum:
+      enum:
+      - modification
+      - annulation
+      type: string
+      description: |-
+        * `modification` - Modification
+        * `annulation` - Annulation
+    BaseConnaissances:
+      type: object
+      properties:
+        culture:
+          type: string
+        unite:
+          type: string
+        nb_campagnes:
+          type: integer
+        moy_estime:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        moy_reel:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        ecart_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+          nullable: true
+        agents:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - culture
+      - ecart_pct
+      - moy_estime
+      - moy_reel
+      - nb_campagnes
+      - unite
+    BesoinCulture:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        culture:
+          type: integer
+        culture_nom:
+          type: string
+          readOnly: true
+        semence_quantite:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          title: Quantité semences
+        semence_unite:
+          type: string
+          maxLength: 10
+        engrais:
+          type: string
+          title: Engrais fournis
+        produit_phyto:
+          type: string
+          title: Produits phytosanitaires
+        rendement_estime:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          title: Objectif de rendement
+        rendement_reel:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          title: Rendement obtenu
+        recolte_cloturee:
+          type: boolean
+          title: Récolte clôturée
+          description: Marqué vrai quand le technicien signale la fin de la récolte.
+        date_recolte:
+          type: string
+          format: date
+          nullable: true
+          title: Date de clôture récolte
+        observation:
+          type: string
+          readOnly: true
+        ecart_rendement:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        ecart_pct:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        duree_cycle_jours:
+          type: integer
+          nullable: true
+          readOnly: true
+        unite_rendement:
+          type: string
+          readOnly: true
+        passages_recolte:
+          type: array
+          items:
+            $ref: '#/components/schemas/PassageRecolte'
+          readOnly: true
+        rapport_culture:
+          allOf:
+          - $ref: '#/components/schemas/RapportCulture'
+          readOnly: true
+      required:
+      - culture
+      - culture_nom
+      - duree_cycle_jours
+      - ecart_pct
+      - ecart_rendement
+      - id
+      - observation
+      - passages_recolte
+      - rapport_culture
+      - unite_rendement
+    BlankEnum:
+      enum:
+      - ''
+    Categorie:
+      type: object
+      description: |-
+        Sérialiseur de base pour le modèle Categorie.
+        Convertit directement les champs du modèle en JSON.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nom:
+          type: string
+          maxLength: 100
+        usage_type:
+          $ref: '#/components/schemas/TypeFinanceEnum'
+      required:
+      - id
+      - nom
+    Cession:
+      type: object
+      description: |-
+        Cession consommée en lecture par `dams` / DAMS Distribution.
+        Aucune Operation, aucun solde : c'est une trace transactionnelle
+        historique isolée de `finance`. Voir cessions/APP_CESSIONS.md.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        idempotency_key:
+          type: string
+          format: uuid
+          readOnly: true
+        produit:
+          type: integer
+        produit_nom:
+          type: string
+          readOnly: true
+        quantite:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        prix_cession:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Prix unitaire de cession (par unité de quantité, pas un montant
+            total).
+        date_cession:
+          type: string
+          format: date
+        statut:
+          $ref: '#/components/schemas/StatutEnum'
+        statut_display:
+          type: string
+          readOnly: true
+        transmise_le:
+          type: string
+          format: date-time
+          nullable: true
+        annulee_le:
+          type: string
+          format: date-time
+          nullable: true
+        note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - date_cession
+      - id
+      - idempotency_key
+      - prix_cession
+      - produit
+      - produit_nom
+      - quantite
+      - statut_display
+    EngagementFinancier:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nature:
+          $ref: '#/components/schemas/NatureEnum'
+        nature_display:
+          type: string
+          readOnly: true
+        reference_superviseur:
+          type: string
+          description: Identifiant ou nom du superviseur côté DAMS Distribution.
+          maxLength: 150
+        reference_externe:
+          type: string
+          description: Référence de l'engagement côté DAMS Distribution.
+          maxLength: 100
+        technicien:
+          type: integer
+          nullable: true
+          description: Technicien dams_agro concerné, si connu.
+        technicien_nom:
+          type: string
+          nullable: true
+          readOnly: true
+        montant_initial:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        montant_rembourse:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        reste_a_rembourser:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        etat:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          maxLength: 255
+        date_engagement:
+          type: string
+          format: date
+        note:
+          type: string
+        operation_generee:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Operation revenu créée automatiquement (avance de trésorerie
+            uniquement).
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - etat
+      - id
+      - label
+      - montant_initial
+      - montant_rembourse
+      - nature
+      - nature_display
+      - operation_generee
+      - reference_superviseur
+      - reste_a_rembourser
+      - technicien_nom
+    EngagementFinancierDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nature:
+          $ref: '#/components/schemas/NatureEnum'
+        nature_display:
+          type: string
+          readOnly: true
+        reference_superviseur:
+          type: string
+          description: Identifiant ou nom du superviseur côté DAMS Distribution.
+          maxLength: 150
+        reference_externe:
+          type: string
+          description: Référence de l'engagement côté DAMS Distribution.
+          maxLength: 100
+        technicien:
+          type: integer
+          nullable: true
+          description: Technicien dams_agro concerné, si connu.
+        technicien_nom:
+          type: string
+          nullable: true
+          readOnly: true
+        montant_initial:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        montant_rembourse:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        reste_a_rembourser:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        etat:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          maxLength: 255
+        date_engagement:
+          type: string
+          format: date
+        note:
+          type: string
+        operation_generee:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Operation revenu créée automatiquement (avance de trésorerie
+            uniquement).
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        remboursements:
+          type: array
+          items:
+            $ref: '#/components/schemas/RemboursementEngagement'
+          readOnly: true
+      required:
+      - created_at
+      - etat
+      - id
+      - label
+      - montant_initial
+      - montant_rembourse
+      - nature
+      - nature_display
+      - operation_generee
+      - reference_superviseur
+      - remboursements
+      - reste_a_rembourser
+      - technicien_nom
+    FicheCulture:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        technicien:
+          type: integer
+        date_debut:
+          type: string
+          format: date
+          title: Date de démarrage
+          description: Date réelle de mise en culture (peut être renseignée après
+            coup)
+        saison_label:
+          type: string
+          readOnly: true
+        superficie_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          title: Superficie (ha)
+        note:
+          type: string
+          title: Observations
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        besoins:
+          type: array
+          items:
+            $ref: '#/components/schemas/BesoinCulture'
+          readOnly: true
+        nb_cultures:
+          type: integer
+          readOnly: true
+      required:
+      - besoins
+      - created_at
+      - date_debut
+      - id
+      - nb_cultures
+      - saison_label
+      - technicien
+    HistoriqueOperation:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        action_display:
+          type: string
+          readOnly: true
+        date_action:
+          type: string
+          format: date-time
+        avant: {}
+        apres: {}
+        motif:
+          type: string
+      required:
+      - action
+      - action_display
+      - date_action
+    ImplicationEnum:
+      enum:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      type: integer
+      description: |-
+        * `1` - 1 - Faible
+        * `2` - 2 - Moyenne
+        * `3` - 3 - Bonne
+        * `4` - 4 - Très bonne
+        * `5` - 5 - Excellente
+    MaitriseEnum:
+      enum:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      type: integer
+      description: |-
+        * `1` - 1 - Débutant
+        * `2` - 2 - En apprentissage
+        * `3` - 3 - Autonome
+        * `4` - 4 - Bonne maîtrise
+        * `5` - 5 - Expert
+    NatureEnum:
+      enum:
+      - avance_tresorerie
+      - depense_compte
+      type: string
+      description: |-
+        * `avance_tresorerie` - Avance de trésorerie
+        * `depense_compte` - Dépense pour le compte du champ
+    Operation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        operation_type:
+          oneOf:
+          - $ref: '#/components/schemas/TypeFinanceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        categorie:
+          type: integer
+          nullable: true
+        categorie_nom:
+          type: string
+          readOnly: true
+          default: '-'
+        label:
+          type: string
+          maxLength: 255
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        montant:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        est_modifiee:
+          type: boolean
+          readOnly: true
+        est_annulee:
+          type: boolean
+        operation_date:
+          type: string
+          format: date
+      required:
+      - categorie_nom
+      - est_modifiee
+      - id
+      - label
+      - montant
+      - operation_date
+      - operation_type
+    OperationDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        operation_type:
+          oneOf:
+          - $ref: '#/components/schemas/TypeFinanceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        categorie:
+          type: integer
+          nullable: true
+        categorie_nom:
+          type: string
+          readOnly: true
+          default: Non catégorisé
+        label:
+          type: string
+          maxLength: 255
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        montant:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        est_modifiee:
+          type: boolean
+          readOnly: true
+        est_annulee:
+          type: boolean
+        operation_date:
+          type: string
+          format: date
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        note:
+          type: string
+        annulee_le:
+          type: string
+          format: date-time
+          nullable: true
+        motif_annulation:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        historique:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoriqueOperation'
+          readOnly: true
+      required:
+      - categorie_nom
+      - created_at
+      - est_modifiee
+      - historique
+      - id
+      - label
+      - montant
+      - operation_date
+      - operation_type
+    PaginatedFicheCultureList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FicheCulture'
+    PaginatedRapportCultureListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RapportCultureList'
+    PaginatedRapportJournalierList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RapportJournalier'
+    PaginatedSuperviseurList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Superviseur'
+    ParticipationAgent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        agent:
+          type: string
+          readOnly: true
+        implication:
+          allOf:
+          - $ref: '#/components/schemas/ImplicationEnum'
+          minimum: 0
+          maximum: 9223372036854775807
+        implication_display:
+          type: string
+          readOnly: true
+        maitrise:
+          allOf:
+          - $ref: '#/components/schemas/MaitriseEnum'
+          minimum: 0
+          maximum: 9223372036854775807
+        maitrise_display:
+          type: string
+          readOnly: true
+        observation:
+          type: string
+          maxLength: 255
+      required:
+      - agent
+      - id
+      - implication_display
+      - maitrise_display
+    ParticipationCulture:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        agent:
+          type: integer
+        agent_prenom:
+          type: string
+          readOnly: true
+        agent_nom:
+          type: string
+          readOnly: true
+        implication:
+          allOf:
+          - $ref: '#/components/schemas/ImplicationEnum'
+          title: Niveau d'implication
+          minimum: 0
+          maximum: 9223372036854775807
+        implication_display:
+          type: string
+          readOnly: true
+        maitrise:
+          allOf:
+          - $ref: '#/components/schemas/MaitriseEnum'
+          title: Maîtrise de la culture
+          minimum: 0
+          maximum: 9223372036854775807
+        maitrise_display:
+          type: string
+          readOnly: true
+        observation:
+          type: string
+          maxLength: 255
+      required:
+      - agent
+      - agent_nom
+      - agent_prenom
+      - id
+      - implication_display
+      - maitrise_display
+    PassageRecolte:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        date_passage:
+          type: string
+          format: date
+          title: Date du passage
+        quantite:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          title: Quantité récoltée
+        observation:
+          type: string
+          maxLength: 255
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - date_passage
+      - id
+      - quantite
+    RapportCulture:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        bilan_activites:
+          type: string
+          title: Bilan des activités
+        problemes:
+          type: string
+          title: Difficultés rencontrées
+        solutions:
+          type: string
+          title: Solutions appliquées
+        resultats:
+          type: string
+          title: Résultats obtenus
+        perspectives:
+          type: string
+        participations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParticipationCulture'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - participations
+    RapportCultureList:
+      type: object
+      description: Sérialiseur pour l'endpoint liste direction — inclut le contexte
+        besoin/culture.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        culture_nom:
+          type: string
+          readOnly: true
+        unite_rendement:
+          type: string
+          readOnly: true
+        rendement_reel:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        saison_label:
+          type: string
+          readOnly: true
+        technicien_id:
+          type: integer
+          readOnly: true
+        bilan_activites:
+          type: string
+          title: Bilan des activités
+        problemes:
+          type: string
+          title: Difficultés rencontrées
+        solutions:
+          type: string
+          title: Solutions appliquées
+        resultats:
+          type: string
+          title: Résultats obtenus
+        perspectives:
+          type: string
+        participations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParticipationCulture'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - culture_nom
+      - id
+      - participations
+      - rendement_reel
+      - saison_label
+      - technicien_id
+      - unite_rendement
+    RapportJournalier:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        date:
+          type: string
+          format: date
+        superviseur:
+          allOf:
+          - $ref: '#/components/schemas/Superviseur'
+          readOnly: true
+        activite_realisee:
+          type: string
+        probleme:
+          type: string
+        solution:
+          type: string
+        resultat_obtenu:
+          type: string
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParticipationAgent'
+          readOnly: true
+        nombre_participants:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - activite_realisee
+      - created_at
+      - date
+      - id
+      - nombre_participants
+      - participants
+      - superviseur
+    RemboursementEngagement:
+      type: object
+      description: |-
+        Sérialiseur des remboursements d'un engagement.
+        En lecture : détail complet. En écriture : montant, date, référence, note.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        montant:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        date_remboursement:
+          type: string
+          format: date
+        reference_externe:
+          type: string
+          description: Référence du remboursement côté DAMS Distribution.
+          maxLength: 100
+        note:
+          type: string
+        operation_generee:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Operation dépense créée automatiquement.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - montant
+      - operation_generee
+    StatutEnum:
+      enum:
+      - locale
+      - transmise
+      - echec
+      - annulee
+      type: string
+      description: |-
+        * `locale` - Créée localement
+        * `transmise` - Transmise à DAMS Distribution
+        * `echec` - Échec de transmission
+        * `annulee` - Annulée
+    Superviseur:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        first_name:
+          type: string
+          title: Prénom
+          maxLength: 150
+        last_name:
+          type: string
+          title: Nom
+          maxLength: 150
+        phone_number:
+          type: string
+          maxLength: 20
+      required:
+      - id
+      - phone_number
+    TableauDeBordCessions:
+      type: object
+      properties:
+        nombre_cessions:
+          type: integer
+        quantite_totale:
+          type: number
+          format: double
+        montant_total:
+          type: number
+          format: double
+          description: Quantité × prix de cession, pour information.
+      required:
+      - montant_total
+      - nombre_cessions
+      - quantite_totale
+    TableauDeBordEngagements:
+      type: object
+      properties:
+        nombre_engagements:
+          type: integer
+        total_engage:
+          type: number
+          format: double
+        total_avance_tresorerie:
+          type: number
+          format: double
+        total_depense_compte:
+          type: number
+          format: double
+        total_rembourse:
+          type: number
+          format: double
+        reste_a_rembourser:
+          type: number
+          format: double
+        nombre_ouverts:
+          type: integer
+        nombre_partiels:
+          type: integer
+        nombre_soldes:
+          type: integer
+      required:
+      - nombre_engagements
+      - nombre_ouverts
+      - nombre_partiels
+      - nombre_soldes
+      - reste_a_rembourser
+      - total_avance_tresorerie
+      - total_depense_compte
+      - total_engage
+      - total_rembourse
+    TableauDeBordFinance:
+      type: object
+      properties:
+        revenus:
+          type: number
+          format: double
+        depenses:
+          type: number
+          format: double
+        solde:
+          type: number
+          format: double
+          description: Revenus − dépenses, sans l'ajustement interne du champ.
+        resultat:
+          type: number
+          format: double
+        nombre_operations:
+          type: integer
+      required:
+      - depenses
+      - nombre_operations
+      - resultat
+      - revenus
+      - solde
+    TypeFinanceEnum:
+      enum:
+      - depense
+      - revenu
+      type: string
+      description: |-
+        * `depense` - Dépense
+        * `revenu` - Revenu
+  securitySchemes:
+    CleApi:
+      type: apiKey
+      in: header
+      name: X-Api-Key

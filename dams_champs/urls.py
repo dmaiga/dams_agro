@@ -20,30 +20,6 @@ from django.urls import path, include
 from users.views import login_view
 from interface import views_pwa
 from interface.views import MotDePasseView, accueil, historique
-from finance.api_views import (
-    CategorieListAPIView,
-    DashboardAPIView,
-    OperationDetailAPIView,
-    OperationListAPIView,
-)
-from rapports.api_views import RapportDetailAPIView, RapportListAPIView, SuperviseurListAPIView
-from cultures.api_views import (
-    FicheCultureListAPIView,
-    FicheCultureDetailAPIView,
-    BaseConnaissancesAPIView,
-    RapportCultureListAPIView,
-)
-from engagements.api_views import (
-    EngagementListCreateAPIView,
-    EngagementDashboardAPIView,
-    EngagementDetailAPIView,
-    RemboursementListCreateAPIView,
-)
-from cessions.api_views import (
-    CessionListAPIView,
-    CessionDashboardAPIView,
-    CessionDetailAPIView,
-)
 
 urlpatterns = [
     path('admin/', admin.site.urls ),
@@ -63,89 +39,6 @@ urlpatterns = [
     path('engagements/', include('engagements.urls')),
     path('cessions/', include('cessions.urls')),
 
-    path(
-        'api/dashboard/',
-        DashboardAPIView.as_view()
-    ),
-
-    path(
-        'api/operations/',
-        OperationListAPIView.as_view()
-    ),
-    path(
-    'api/operations/<int:pk>/',
-    OperationDetailAPIView.as_view() ),
-    
-    path(
-        'api/categories/',
-        CategorieListAPIView.as_view(),
-        name='api_categories'
-    ),
-    
-    path(
-        "api/rapports/",
-        RapportListAPIView.as_view(),
-        
-    ),
-
-    path(
-        "api/rapports/<int:pk>/",
-        RapportDetailAPIView.as_view(),
-        ),
-    path(
-        "api/superviseurs/",
-        SuperviseurListAPIView.as_view(),
-    ),
-
-    path(
-        "api/cultures/",
-        FicheCultureListAPIView.as_view(),
-    ),
-    path(
-        "api/cultures/connaissances/",
-        BaseConnaissancesAPIView.as_view(),
-    ),
-    path(
-        "api/cultures/rapports/",
-        RapportCultureListAPIView.as_view(),
-    ),
-    path(
-        "api/cultures/<int:pk>/",
-        FicheCultureDetailAPIView.as_view(),
-    ),
-
-    # API réservée à DAMS Distribution — authentification par clé API
-    # (X-Api-Key), seul module du repo acceptant POST. Voir
-    # engagements/APP_ENGAGEMENTS.md.
-    path(
-        "api/engagements/",
-        EngagementListCreateAPIView.as_view(),
-    ),
-    path(
-        "api/engagements/dashboard/",
-        EngagementDashboardAPIView.as_view(),
-    ),
-    path(
-        "api/engagements/<int:pk>/",
-        EngagementDetailAPIView.as_view(),
-    ),
-    path(
-        "api/engagements/<int:pk>/remboursements/",
-        RemboursementListCreateAPIView.as_view(),
-    ),
-
-    # API réservée à `dams` — lecture seule des cessions déclarées vers
-    # DAMS Distribution. Voir cessions/APP_CESSIONS.md.
-    path(
-        "api/cessions/",
-        CessionListAPIView.as_view(),
-    ),
-    path(
-        "api/cessions/dashboard/",
-        CessionDashboardAPIView.as_view(),
-    ),
-    path(
-        "api/cessions/<int:pk>/",
-        CessionDetailAPIView.as_view(),
-    ),
+    # API réservée à DAMS Distribution, version 1 (dams_champs/api_urls.py)
+    path('api/v1/', include('dams_champs.api_urls')),
 ]

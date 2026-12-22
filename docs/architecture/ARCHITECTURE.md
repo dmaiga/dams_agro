@@ -18,8 +18,11 @@ Un même propriétaire détient deux sociétés : la production (le champ, cette
 
 Flux avec `dams` :
 - Cession : `dams_agro` appelle `POST /api/cessions/` de `dams`, qui crée un lot d'entrepôt. Contrat tenu dans `dams` : `docs/api/API_CESSIONS.md`.
-- Engagements : `dams` appelle `/api/engagements/` (clé API). Contrat tenu dans `dams` : `docs/api/dams_agro_engagements.md`.
-- Lecture : `dams` (app `analyse_champ`) lit les autres endpoints `/api/` pour les écrans de la Direction.
+- Engagements : `dams` appelle `/api/v1/engagements/` (clé API). Contrat tenu dans `dams` : `docs/api/dams_agro_engagements.md`.
+- Lecture : `dams` (app `analyse_champ`) lit les autres endpoints `/api/v1/` pour les écrans de la Direction.
+- API de `dams_agro` : versionnée (`/api/v1/`, `dams_champs/api_urls.py`), réservée à `dams` par clé, JSON seulement ;
+  contrat décrit par le schéma OpenAPI généré, versionné dans `docs/api/openapi.yaml` et vérifié par
+  `scripts/ci_locale.py`. Une nouvelle version seulement si le contrat casse ; un ajout reste en v1.
 
 ## Règles métier et rôles
 - Responsable technique (`type_user='superviseur'`) : rapports, agents, cultures.

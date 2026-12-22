@@ -102,18 +102,18 @@ Un rapport ne se modifie pas encore depuis l'interface.
 
 ## API REST
 
-### `GET /api/rapports/`
+### `GET /api/v1/rapports/`
 
 Pagination : 20/page (`RapportPagination`).
 `select_related("superviseur")` + `prefetch_related("participants", "participants__agent")`.
 
 **Filtres :** `?period=today|week|month|year`, `?date_from=`, `?date_to=`, `?superviseur=<id>`
 
-### `GET /api/rapports/<pk>/`
+### `GET /api/v1/rapports/<pk>/`
 
 Détail complet avec `nombre_participants` (champ calculé dans le serializer).
 
-### `GET /api/superviseurs/`
+### `GET /api/v1/superviseurs/`
 
 Retourne les users ayant au moins un rapport (`rapports__isnull=False`, distinct).
 Utilisé pour alimenter les filtres côté `dams`.
