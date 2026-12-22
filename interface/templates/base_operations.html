@@ -50,6 +50,7 @@
     <div class="flex-1 min-w-0">
         <header class="px-4 pt-5 pb-3 lg:px-8 lg:pt-8 mx-auto max-w-5xl flex items-end justify-between gap-3">
             <div class="min-w-0">
+                {% block retour %}{% endblock %}
                 <p class="mb-1 text-[13px] font-semibold uppercase tracking-[.08em] text-[#a64400]">{% block eyebrow %}{{ menu.role }}{% endblock %}</p>
                 <h1 class="text-2xl font-bold leading-tight tracking-[-0.02em]">{% block page_title %}DAMS Agro{% endblock %}</h1>
             </div>

@@ -89,3 +89,12 @@ class ParticipationAgent(models.Model):
 
     def __str__(self):
         return f"{self.agent} - {self.rapport}"
+
+    @property
+    def implication_libelle(self):
+        """Libellé sans le chiffre (« Très bonne ») : l'écran affiche « Implication 4 (Très bonne) »."""
+        return self.get_implication_display().split(' - ', 1)[-1]
+
+    @property
+    def maitrise_libelle(self):
+        return self.get_maitrise_display().split(' - ', 1)[-1]

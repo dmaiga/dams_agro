@@ -7,7 +7,7 @@ Constats et détails : [audit du 18/12/2026](audits/AUDIT_2026-12-18.md). Décis
 Ordre de traitement : chaque étape se termine (code, tests, documentation des deux dépôts) avant la suivante. Une case « décision » se tranche avec le propriétaire avant de coder.
 
 ## En cours
-Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 commencée (lot 3.0, socle PWA, fait). Prochain : lot 3.1, rapports du jour et agents du responsable technique.
+Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 : lots 3.0 (socle PWA) et 3.1 (responsable technique, 22/12/2026) faits. Prochain : lot 3.2, ventes.
 
 ## Étape 1 — Cession informative (relie les deux applications)
 - [x] `dams` : lots de « Champ DAMS » (société du groupe) hors dettes, lots à payer, factures attendues et signaux ; paiement refusé ; prix gardé pour la marge
@@ -36,7 +36,7 @@ Ordre de traitement : chaque étape se termine (code, tests, documentation des d
 Sans la partie cultures, sans unité affichée, sans stock ni répartition entre les agents. Effort estimé : 10 jours.
 - [x] Argent payé par la distribution pour le champ : catégorie de dépense « Engagé pour CHAMP » dans `dams`, sans remboursement (engagements inchangés)
 - [x] 3.0 Socle PWA (2,5 j) : Tailwind + DaisyUI construits comme dans `dams` (thème Antarès), gabarit téléphone avec barre du bas par rôle et menu « Plus », messages, manifeste, service worker limité à la coque, page hors ligne
-- [ ] 3.1 Responsable technique (2 j) : accueil « À faire » (rapport du jour), agents (liste, ajout, modification), rapport du jour, liste et détail des rapports
+- [x] 3.1 Responsable technique (2 j) : accueil « À faire » (rapport du jour), agents (liste, ajout, modification), rapport du jour, liste et détail des rapports ; pages réservées au responsable technique, tests de `rapports` et des agents
 - [ ] 3.2 Ventes (2,5 j) : liste de produits unique (`ProduitAgricole`, remplie à partir des ventes existantes, nouveau produit possible), vente sur un écran (produit, prix unitaire, quantité, commentaire), liste des ventes, correction (modification avec historique), reprise des 70 ventes en texte libre
 - [ ] 3.3 Reste du financier (3 j) : dépense sur un écran avec les catégories de la production, envois (reprise de l'étape 1), historique, accueil (solde avec l'ajustement, « À faire »), menu « Plus »
 
@@ -47,7 +47,7 @@ Sans la partie cultures, sans unité affichée, sans stock ni répartition entre
 
 ## Socle (en parallèle, au fil de l'eau)
 - [ ] Endpoints `/api/` en lecture authentifiés par clé
-- [ ] Tests sur `cultures`, `engagements`, `rapports`, `users`
+- [ ] Tests sur `cultures`, `engagements` (`rapports` et agents faits au lot 3.1)
 - [ ] `APP_FINANCE.md` et `APP_ENGAGEMENTS.md` réalignés ; renvois des `APP_*.md` vers `CLAUDE.md` et `rules/` corrigés
 - [ ] `requirements.txt` en UTF-8 et sur Django 5.2
 - [ ] `SECRET_KEY` obligatoire hors développement ; base de production à décider (SQLite ou PostgreSQL)

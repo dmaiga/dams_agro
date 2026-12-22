@@ -1,0 +1,21 @@
+{# Pagination d'une liste (interface/services/liste.py) : `page`, `parametres` (recherche et filtres gardés), `nom` (« agents », « rapports »). #}
+{% if page.paginator.count %}
+<div class="flex flex-col items-center gap-2 mt-3">
+    <span class="text-sm">{{ page.start_index }} à {{ page.end_index }} sur {{ page.paginator.count }} {{ nom }}</span>
+    {% if page.paginator.num_pages > 1 %}
+    <div class="flex items-center justify-between gap-2 w-full">
+        {% if page.has_previous %}
+        <a href="?{% if parametres %}{{ parametres }}&amp;{% endif %}page={{ page.previous_page_number }}" class="ops-bouton-secondaire flex-1 !min-h-11">Précédent</a>
+        {% else %}
+        <span class="ops-bouton-secondaire flex-1 !min-h-11 opacity-40" aria-disabled="true">Précédent</span>
+        {% endif %}
+        <span class="text-sm whitespace-nowrap">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}
+        <a href="?{% if parametres %}{{ parametres }}&amp;{% endif %}page={{ page.next_page_number }}" class="ops-bouton-secondaire flex-1 !min-h-11">Suivant</a>
+        {% else %}
+        <span class="ops-bouton-secondaire flex-1 !min-h-11 opacity-40" aria-disabled="true">Suivant</span>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endif %}

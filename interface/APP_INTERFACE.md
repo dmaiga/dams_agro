@@ -14,7 +14,8 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
 
 - **Gabarit** `templates/base_operations.html` : menu latéral sur ordinateur, barre du bas sur téléphone (entrées du
   rôle puis « Plus »), menu « Plus » en feuille qui monte du bas, messages en toasts, bandeau « nouvelle version ».
-  Blocs : `title`, `eyebrow` (rôle par défaut), `page_title`, `actions`, `content`, `scripts`. Une page qui l'étend
+  Blocs : `title`, `retour` (lien « Retour », `interface/_retour.html`), `eyebrow` (rôle par défaut), `page_title`,
+  `actions`, `content`, `scripts`. Une page qui l'étend
   n'emploie aucune classe Bootstrap et n'affiche pas les messages elle-même.
 - **Menu** `services/menu.py` : une seule source, par `type_user`.
   - Responsable financier (`finance`) : Accueil, Ventes, Dépenses, Envois ; « Plus » : Catégories.
@@ -34,6 +35,13 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
   suivie d'une empreinte du contenu).
 - **Scripts** (`static/interface/`, repris de `dams`) : `pwa.js`, `envoi-en-cours.js` (« En cours… » sur tout
   formulaire POST, pas de double envoi), `voir-plus.js` (`data-voir-plus="10"` et `.js-item`).
+
+## Pages migrées
+
+- **Lot 3.1, responsable technique** : agents (`users/APP_USER.md`) et rapports (`rapports/APP_RAPPORTS.md`).
+  Communs ajoutés : `services/liste.py` (`paginer`, 20 par page, liens qui gardent recherche et filtres) avec
+  `interface/_pagination.html`, `interface/_champ.html` (un champ : libellé, aide, erreurs) et
+  `interface/_retour.html`.
 
 ## Styles
 

@@ -26,51 +26,25 @@ class LoginForm(forms.Form):
 
 
 class AgentForm(forms.ModelForm):
+    """Ajout et modification d'un agent (écran unique de l'interface téléphone)."""
 
     class Meta:
-
         model = Agent
-
-        fields = [
-            'prenom',
-            'nom',
-            'telephone',
-            'actif',
-            'note'
-        ]
-
-        widgets = {
-
-            'prenom': forms.TextInput(
-                attrs={
-                    'class': 'form-control'
-                }
-            ),
-
-            'nom': forms.TextInput(
-                attrs={
-                    'class': 'form-control'
-                }
-            ),
-
-            'telephone': forms.TextInput(
-                attrs={
-                    'class': 'form-control'
-                }
-            ),
-
-            'actif': forms.CheckboxInput(
-                attrs={
-                    'class': 'form-check-input'
-                }
-            ),
-
-            'note': forms.Textarea(
-                attrs={
-                    'class': 'form-control',
-                    'rows': 3
-                }
-            ),
+        fields = ['prenom', 'nom', 'telephone', 'actif', 'note']
+        labels = {
+            'prenom': 'Prénom',
+            'nom': 'Nom',
+            'telephone': 'Téléphone (facultatif)',
+            'actif': 'Agent actif',
+            'note': 'Note (facultatif)',
         }
-
-        
+        help_texts = {
+            'actif': "Un agent inactif reste dans l'historique mais ne se propose plus dans les rapports.",
+        }
+        widgets = {
+            'prenom': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+            'nom': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+            'telephone': forms.TextInput(attrs={'class': 'form-control', 'type': 'tel', 'inputmode': 'tel'}),
+            'actif': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'note': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }

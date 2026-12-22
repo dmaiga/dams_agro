@@ -5,12 +5,13 @@ from django.shortcuts import (
     render
 )
 
-from django.contrib.auth.decorators import login_required
-from users.forms import AgentForm,LoginForm
-
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+
+from interface.services.liste import paginer
+from users.acces import technique_requise
+from users.forms import AgentForm, LoginForm
 from users.models import Agent
+from users.services import STATUTS_AGENT, agents_du_superviseur
 
 def login_view(request):
 
@@ -65,103 +66,42 @@ def logout_view(request):
     return redirect('login')
 
 
-@login_required
-def agent_create(request):
-    if request.method == 'POST':
-
-        form = AgentForm(request.POST)
-
-        if form.is_valid():
-
-            agent = form.save(commit=False)
-
-            agent.superviseur = request.user
-
-            agent.save()
-
-            messages.success(
-                request,
-                "Agent créé avec succès."
-            )
-
-            return redirect('agent_list')
-
-    else:
-
-        form = AgentForm()
-
-    context = {
-        'form': form
-    }
-
-    return render(
-        request,
-        'users/agents/agent_form.html',
-        context
-    )
-
-
-@login_required
+@technique_requise
 def agent_list(request):
-
-    agents = (
-        request.user.agents
-        .all()
-        .order_by('nom', 'prenom')
-    )
-
-    context = {
-        'agents': agents
-    }
-
-    return render(
-        request,
-        'users/agents/agent_list.html',
-        context
-    )
+    recherche = request.GET.get('q', '').strip()
+    statut = request.GET.get('statut', STATUTS_AGENT[0][0])
+    if statut not in dict(STATUTS_AGENT):
+        statut = STATUTS_AGENT[0][0]
+    page, parametres = paginer(request, agents_du_superviseur(request.user, recherche, statut))
+    return render(request, 'users/agents/agent_list.html', {
+        'page': page,
+        'parametres': parametres,
+        'recherche': recherche,
+        'statut': statut,
+        'statuts': STATUTS_AGENT,
+        'a_des_agents': request.user.agents.exists(),
+    })
 
 
-@login_required
+@technique_requise
+def agent_create(request):
+    form = AgentForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        agent = form.save(commit=False)
+        agent.superviseur = request.user
+        agent.save()
+        messages.success(request, f"{agent} est ajouté à vos agents.")
+        return redirect('agent_list')
+    return render(request, 'users/agents/agent_form.html', {'form': form})
+
+
+@technique_requise
 def agent_update(request, pk):
-
-    agent = get_object_or_404(
-        Agent,
-        pk=pk,
-        superviseur=request.user
-    )
-
-    if request.method == 'POST':
-
-        form = AgentForm(
-            request.POST,
-            instance=agent
-        )
-
-        if form.is_valid():
-
-            form.save()
-
-            messages.success(
-                request,
-                "Agent modifié avec succès."
-            )
-
-            return redirect(
-                'agent_list'
-            )
-    else:
-
-        form = AgentForm(
-            instance=agent
-        )
-    context = {
-        'form': form,
-        'agent': agent,
-        'is_update': True
-    }
-
-    return render(
-        request,
-        'users/agents/agent_form.html',
-        context
-    )
+    # Un agent d'un autre superviseur donne 404 (pas de fuite par l'URL).
+    agent = get_object_or_404(Agent, pk=pk, superviseur=request.user)
+    form = AgentForm(request.POST or None, instance=agent)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, f"{agent} est modifié.")
+        return redirect('agent_list')
+    return render(request, 'users/agents/agent_form.html', {'form': form, 'agent': agent})

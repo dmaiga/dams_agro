@@ -1,308 +1,118 @@
-{% extends "base.html" %}
+{% extends "base_operations.html" %}
+{% load interface %}
+{# Rapport du jour en 7 étapes (maquette « Agro, responsable technique ») : une seule page, un seul envoi.          #}
+{# rapport-du-jour.js montre une étape à la fois ; sans JavaScript, toutes les étapes sont visibles l'une sous l'autre. #}
 
-{% block title %}
-Nouveau rapport
-{% endblock %}
+{% block title %}Rapport du jour – DAMS Agro{% endblock %}
+{% block retour %}{% url 'rapport_list' as url_liste %}{% include 'interface/_retour.html' with url=url_liste %}{% endblock %}
+{% block eyebrow %}Rapport du jour<span data-etape-indice></span>{% endblock %}
+{% block page_title %}<span data-etape-question>Écrire le rapport</span>{% endblock %}
 
 {% block content %}
-
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
-
-    <div>
-        <h3 class="mb-1">
-            Rapport journalier
-        </h3>
-        <small class="text-muted">
-            Enregistrer les activités réalisées et les participants
-        </small>
-    </div>
-
-</div>
-
-<form method="post">
-
+<form method="post" class="max-w-xl" novalidate data-etapes>
     {% csrf_token %}
+    {{ presences.management_form }}
 
-    <div class="card shadow-sm border-0 mb-4">
+    <div role="progressbar" aria-valuemin="1" aria-valuemax="7" class="hidden gap-1 mb-3" data-etapes-progression>
+        {% for i in "1234567" %}<span class="flex-1 h-1.5 rounded-sm bg-[#c2d8e0]"></span>{% endfor %}
+    </div>
 
-        <div class="card-header bg-white">
-            <h5 class="mb-0">
-                Informations générales
-            </h5>
+    {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
+    {% for e in presences.non_form_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
+
+    {# 1. Date #}
+    <section class="ops-carte mb-3" data-etape data-question="Quelle est la date des travaux ?">
+        <h2 class="ops-titre mb-3" data-etape-titre>Quelle est la date des travaux ?</h2>
+        <div class="flex flex-wrap gap-1.5 mb-3" hidden data-dates-rapides>
+            <button type="button" class="ops-onglet" data-date="{{ aujourdhui|date:'Y-m-d' }}">Aujourd'hui</button>
+            <button type="button" class="ops-onglet" data-date="{{ hier|date:'Y-m-d' }}">Hier</button>
+            <button type="button" class="ops-onglet" data-date="">Autre date</button>
         </div>
+        {% include 'interface/_champ.html' with champ=form.date %}
+    </section>
 
-        <div class="card-body">
+    {# 2. Activité (obligatoire) #}
+    <section class="ops-carte mb-3" data-etape data-question="Quelle activité avez-vous réalisée ?">
+        <h2 class="ops-titre mb-3" data-etape-titre>Quelle activité avez-vous réalisée ?</h2>
+        {% include 'interface/_champ.html' with champ=form.activite_realisee %}
+    </section>
 
-            {% for field in form %}
+    {# 3 à 5. Problème, solution, résultat (facultatifs) #}
+    <section class="ops-carte mb-3" data-etape data-facultatif data-question="Avez-vous rencontré un problème ?">
+        <h2 class="ops-titre mb-3" data-etape-titre>Avez-vous rencontré un problème ?</h2>
+        {% include 'interface/_champ.html' with champ=form.probleme %}
+    </section>
+    <section class="ops-carte mb-3" data-etape data-facultatif data-question="Quelle solution avez-vous apportée ?">
+        <h2 class="ops-titre mb-3" data-etape-titre>Quelle solution avez-vous apportée ?</h2>
+        {% include 'interface/_champ.html' with champ=form.solution %}
+    </section>
+    <section class="ops-carte mb-3" data-etape data-facultatif data-question="Quel résultat avez-vous obtenu ?">
+        <h2 class="ops-titre mb-3" data-etape-titre>Quel résultat avez-vous obtenu ?</h2>
+        {% include 'interface/_champ.html' with champ=form.resultat_obtenu %}
+    </section>
 
-                <div class="mb-3">
-
-                    <label class="form-label fw-semibold">
-                        {{ field.label }}
-                    </label>
-
-                    {{ field }}
-
-                    {% if field.help_text %}
-                        <small class="text-muted d-block mt-1">
-                            {{ field.help_text }}
-                        </small>
-                    {% endif %}
-
-                    {% for error in field.errors %}
-                        <div class="text-danger small mt-1">
-                            {{ error }}
-                        </div>
-                    {% endfor %}
-
+    {# 6. Agents présents #}
+    <section class="mb-3" data-etape data-question="Qui était présent ?">
+        <h2 class="ops-titre mb-2" data-etape-titre>Qui était présent ?</h2>
+        {% if presences.forms %}
+        <p class="ops-aide mb-3">Cochez les agents présents et notez-les. Les agents inactifs ne sont pas proposés.</p>
+        <ul class="flex flex-col gap-2.5">
+            {% for p in presences %}
+            {% with agent=p.agent_affiche %}
+            <li class="ops-carte flex flex-col gap-3" data-presence data-nom="{{ agent }}">
+                {{ p.agent }}
+                <label class="flex items-center gap-3 min-h-12 cursor-pointer">
+                    <input type="checkbox" name="{{ p.present.html_name }}" id="{{ p.present.id_for_label }}" data-present
+                           class="checkbox checkbox-primary" {% if p.present.value %}checked{% endif %}>
+                    <b>{{ agent }}</b>
+                </label>
+                <div class="flex flex-col gap-3" data-presence-detail>
+                    {% include 'rapports/_echelle.html' with champ=p.implication %}
+                    {% include 'rapports/_echelle.html' with champ=p.maitrise %}
+                    <div>
+                        <label for="{{ p.observation.id_for_label }}" class="ops-libelle">{{ p.observation.label }}</label>
+                        <input type="text" name="{{ p.observation.html_name }}" id="{{ p.observation.id_for_label }}"
+                               value="{{ p.observation.value|default:'' }}" maxlength="255" class="ops-champ">
+                        {% if p.observation.errors %}<ul class="errorlist">{% for e in p.observation.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
                 </div>
-
+                {% if p.agent.errors %}<ul class="errorlist">{% for e in p.agent.errors %}<li>Cet agent ne peut pas être noté : il est inactif ou n'est pas l'un de vos agents.</li>{% endfor %}</ul>{% endif %}
+            </li>
+            {% endwith %}
             {% endfor %}
+        </ul>
+        {% else %}
+        <p class="ops-carte ops-aide">Vous n'avez pas d'agent actif. Le rapport s'enregistre sans agent ; ajoutez vos agents depuis « Agents » pour les noter la prochaine fois.</p>
+        {% endif %}
+    </section>
 
+    {# 7. Récapitulatif (rempli par le script) puis enregistrement #}
+    <section class="mb-3" data-etape data-question="Relisez avant d'enregistrer">
+        <h2 class="ops-titre mb-2" data-etape-titre>Relisez avant d'enregistrer</h2>
+        <div class="ops-carte mb-3" hidden data-recap>
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5">
+                <dt>Date</dt><dd class="font-bold text-right" data-recap-champ="date"></dd>
+                <dt>Activité</dt><dd class="font-bold text-right break-words" data-recap-champ="activite_realisee"></dd>
+                <dt>Problème</dt><dd class="font-bold text-right break-words" data-recap-champ="probleme"></dd>
+                <dt>Solution</dt><dd class="font-bold text-right break-words" data-recap-champ="solution"></dd>
+                <dt>Résultat</dt><dd class="font-bold text-right break-words" data-recap-champ="resultat_obtenu"></dd>
+            </dl>
+            <p class="ops-eyebrow mt-4">Agents présents</p>
+            <ul class="mt-1" data-recap-presences></ul>
         </div>
+        <button type="submit" class="ops-bouton-principal w-full">Enregistrer le rapport</button>
+    </section>
 
+    {# Navigation entre les étapes (affichée par le script) #}
+    <div class="flex flex-col gap-2 mt-3" hidden data-etapes-nav>
+        <p class="errorlist" role="alert" data-etapes-erreur></p>
+        <button type="button" class="ops-bouton-principal w-full" data-etapes-suivant>Suivant</button>
+        <button type="button" class="ops-bouton-secondaire w-full" data-etapes-passer>Passer cette étape</button>
+        <button type="button" class="ops-bouton-secondaire w-full" data-etapes-precedent>Retour</button>
     </div>
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
-
-        <div>
-            <h5 class="mb-0">
-                Agents participants
-            </h5>
-            <small class="text-muted">
-                Évaluer l'implication et la maîtrise de chaque agent
-            </small>
-        </div>
-
-    </div>
-
-    <div class="d-grid mb-3">
-
-        <button
-            type="button"
-            id="add-form"
-            class="btn btn-outline-primary"
-        >
-            <i class="bi bi-plus-circle"></i>
-            Ajouter un participant
-        </button>
-
-    </div>
-
-    {{ formset.management_form }}
-
-    <div id="participants-container">
-
-        {% for participant_form in formset %}
-
-            <div class="participant-form card shadow-sm border-0 mb-3">
-
-                <div class="card-body">
-
-                    {% for hidden in participant_form.hidden_fields %}
-                        {{ hidden }}
-                    {% endfor %}
-
-                    <div class="row g-3">
-
-                        <div class="col-12">
-
-                            <label class="form-label fw-semibold">
-                                {{ participant_form.agent.label }}
-                            </label>
-
-                            {{ participant_form.agent }}
-
-                        </div>
-
-                        <div class="col-6">
-
-                            <label class="form-label fw-semibold">
-                                {{ participant_form.implication.label }}
-                            </label>
-
-                            {{ participant_form.implication }}
-
-                        </div>
-
-                        <div class="col-6">
-
-                            <label class="form-label fw-semibold">
-                                {{ participant_form.maitrise.label }}
-                            </label>
-
-                            {{ participant_form.maitrise }}
-
-                        </div>
-
-                        <div class="col-12">
-
-                            <label class="form-label fw-semibold">
-                                {{ participant_form.observation.label }}
-                            </label>
-
-                            {{ participant_form.observation }}
-
-                        </div>
-
-                    </div>
-
-                    <div class="mt-3">
-
-                        <button
-                            type="button"
-                            class="btn btn-outline-danger btn-sm remove-form"
-                        >
-                            <i class="bi bi-trash"></i>
-                            Retirer
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        {% endfor %}
-
-    </div>
-
-    <div class="d-grid mt-4">
-
-        <button
-            type="submit"
-            class="btn btn-success btn-lg"
-        >
-            <i class="bi bi-check-circle"></i>
-            Enregistrer le rapport
-        </button>
-
-    </div>
-
 </form>
+{% endblock %}
 
-<div id="empty-form-template" class="d-none">
-
-    <div class="participant-form card shadow-sm border-0 mb-3">
-
-        <div class="card-body">
-
-            {% for hidden in formset.empty_form.hidden_fields %}
-                {{ hidden }}
-            {% endfor %}
-
-            <div class="row g-3">
-
-                <div class="col-12">
-
-                    <label class="form-label fw-semibold">
-                        {{ formset.empty_form.agent.label }}
-                    </label>
-
-                    {{ formset.empty_form.agent }}
-
-                </div>
-
-                <div class="col-6">
-
-                    <label class="form-label fw-semibold">
-                        {{ formset.empty_form.implication.label }}
-                    </label>
-
-                    {{ formset.empty_form.implication }}
-
-                </div>
-
-                <div class="col-6">
-
-                    <label class="form-label fw-semibold">
-                        {{ formset.empty_form.maitrise.label }}
-                    </label>
-
-                    {{ formset.empty_form.maitrise }}
-
-                </div>
-
-                <div class="col-12">
-
-                    <label class="form-label fw-semibold">
-                        {{ formset.empty_form.observation.label }}
-                    </label>
-
-                    {{ formset.empty_form.observation }}
-
-                </div>
-
-            </div>
-
-            <div class="mt-3">
-
-                <button
-                    type="button"
-                    class="btn btn-outline-danger btn-sm remove-form"
-                >
-                    <i class="bi bi-trash"></i>
-                    Retirer
-                </button>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
-<script>
-
-document.addEventListener('DOMContentLoaded', function () {
-
-    const addButton = document.getElementById('add-form');
-    const container = document.getElementById('participants-container');
-    const totalForms = document.getElementById('id_form-TOTAL_FORMS');
-
-    addButton.addEventListener('click', function () {
-
-        const formCount = parseInt(totalForms.value);
-
-        let template = document.getElementById(
-            'empty-form-template'
-        ).innerHTML;
-
-        template = template.replace(
-            /__prefix__/g,
-            formCount
-        );
-
-        container.insertAdjacentHTML(
-            'beforeend',
-            template
-        );
-
-        totalForms.value = formCount + 1;
-
-    });
-
-    container.addEventListener('click', function (e) {
-
-        const removeBtn = e.target.closest('.remove-form');
-
-        if (!removeBtn) {
-            return;
-        }
-
-        const formCard = removeBtn.closest('.participant-form');
-
-        if (
-            document.querySelectorAll('.participant-form').length > 1
-        ) {
-            formCard.remove();
-        }
-
-    });
-
-});
-
-</script>
-
+{% block scripts %}
+<script src="{% static_v 'rapports/rapport-du-jour.js' %}" defer></script>
 {% endblock %}

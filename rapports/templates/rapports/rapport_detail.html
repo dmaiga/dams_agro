@@ -1,206 +1,32 @@
-{% extends "base.html" %}
+{% extends "base_operations.html" %}
 
-{% block title %}
-Détail du rapport
-{% endblock %}
+{% block title %}Rapport du {{ rapport.date|date:"d/m/Y" }} – DAMS Agro{% endblock %}
+{% block retour %}{% url 'rapport_list' as url_liste %}{% include 'interface/_retour.html' with url=url_liste %}{% endblock %}
+{% block eyebrow %}Rapports{% endblock %}
+{% block page_title %}Rapport du {{ rapport.date|date:"d/m/Y" }}{% endblock %}
 
 {% block content %}
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-
-    <div>
-        <h3 class="mb-1">
-            Rapport journalier
-        </h3>
-        <small class="text-muted">
-            {{ rapport.date }}
-        </small>
-    </div>
-
-    <a href="{% url 'rapport_list' %}"
-       class="btn btn-outline-secondary btn-sm">
-
-        <i class="bi bi-arrow-left"></i>
-        Retour
-
-    </a>
-
-</div>
-
-<div class="card shadow-sm border-0 mb-4">
-
-    <div class="card-header bg-white">
-        <h5 class="mb-0">
-            Activité réalisée
-        </h5>
-    </div>
-
-    <div class="card-body">
-
-        <p class="mb-0">
-            {{ rapport.activite_realisee }}
-        </p>
-
-    </div>
-
-</div>
-
-{% if rapport.probleme %}
-
-<div class="card shadow-sm border-0 mb-4">
-
-    <div class="card-header bg-white">
-        <h5 class="mb-0 text-danger">
-            Difficultés rencontrées
-        </h5>
-    </div>
-
-    <div class="card-body">
-
-        {{ rapport.probleme|linebreaks }}
-
-    </div>
-
-</div>
-
-{% endif %}
-
-{% if rapport.solution %}
-
-<div class="card shadow-sm border-0 mb-4">
-
-    <div class="card-header bg-white">
-        <h5 class="mb-0 text-primary">
-            Solutions appliquées
-        </h5>
-    </div>
-
-    <div class="card-body">
-
-        {{ rapport.solution|linebreaks }}
-
-    </div>
-
-</div>
-
-{% endif %}
-
-{% if rapport.resultat_obtenu %}
-
-<div class="card shadow-sm border-0 mb-4">
-
-    <div class="card-header bg-white">
-        <h5 class="mb-0 text-success">
-            Résultats obtenus
-        </h5>
-    </div>
-
-    <div class="card-body">
-
-        {{ rapport.resultat_obtenu|linebreaks }}
-
-    </div>
-
-</div>
-
-{% endif %}
-
-<div class="card shadow-sm border-0">
-
-    <div class="card-header bg-white">
-
-        <h5 class="mb-0">
-            Agents participants
-        </h5>
-
-    </div>
-
-    <div class="card-body">
-
-        {% for participant in participants %}
-
-            <div class="card border mb-3">
-
-                <div class="card-body">
-
-                    <div class="d-flex justify-content-between align-items-start">
-
-                        <div>
-
-                            <h6 class="fw-bold mb-1">
-                                {{ participant.agent }}
-                            </h6>
-
-                            <small class="text-muted">
-                                Participant
-                            </small>
-
-                        </div>
-
-                    </div>
-
-                    <hr>
-
-                    <div class="row">
-
-                        <div class="col-6">
-
-                            <small class="text-muted d-block">
-                                Implication
-                            </small>
-
-                            <strong>
-                                {{ participant.get_implication_display }}
-                            </strong>
-
-                        </div>
-
-                        <div class="col-6">
-
-                            <small class="text-muted d-block">
-                                Maîtrise
-                            </small>
-
-                            <strong>
-                                {{ participant.get_maitrise_display }}
-                            </strong>
-
-                        </div>
-
-                    </div>
-
-                    {% if participant.observation %}
-
-                        <div class="mt-3">
-
-                            <small class="text-muted d-block mb-1">
-                                Observation
-                            </small>
-
-                            <p class="mb-0">
-                                {{ participant.observation }}
-                            </p>
-
-                        </div>
-
-                    {% endif %}
-
-                </div>
-
-            </div>
-
+<section class="ops-carte mb-3">
+    <dl class="flex flex-col gap-3">
+        <div><dt class="ops-aide">Activité</dt><dd class="font-semibold whitespace-pre-line break-words">{{ rapport.activite_realisee }}</dd></div>
+        <div><dt class="ops-aide">Problème</dt><dd class="font-semibold whitespace-pre-line break-words">{{ rapport.probleme|default:"—" }}</dd></div>
+        <div><dt class="ops-aide">Solution</dt><dd class="font-semibold whitespace-pre-line break-words">{{ rapport.solution|default:"—" }}</dd></div>
+        <div><dt class="ops-aide">Résultat</dt><dd class="font-semibold whitespace-pre-line break-words">{{ rapport.resultat_obtenu|default:"—" }}</dd></div>
+    </dl>
+</section>
+
+<section class="ops-carte">
+    <p class="ops-eyebrow">Agents présents</p>
+    <ul class="mt-1">
+        {% for p in participants %}
+        <li class="py-3 border-b border-[#c2d8e0] last:border-b-0">
+            <b>{{ p.agent }}</b>
+            <p class="ops-aide mt-0.5">Implication {{ p.implication }} ({{ p.implication_libelle }}), maîtrise {{ p.maitrise }} ({{ p.maitrise_libelle }})</p>
+            {% if p.observation %}<p class="ops-aide">{{ p.observation }}</p>{% endif %}
+        </li>
         {% empty %}
-
-            <div class="alert alert-info mb-0">
-
-                Aucun participant enregistré.
-
-            </div>
-
+        <li class="py-3 ops-aide">Aucun agent noté.</li>
         {% endfor %}
-
-    </div>
-
-</div>
-
+    </ul>
+</section>
 {% endblock %}

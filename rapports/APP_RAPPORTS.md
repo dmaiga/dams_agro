@@ -65,9 +65,35 @@ Côté `dams` : afficher `implication_display` tel quel → `"Moussa : 1 - Faibl
 
 ## Isolation des données
 
-- Liste : `filter(superviseur=request.user)`
+- Accès : responsable technique seulement (`users.acces.technique_requise`) ; tout autre compte reçoit 403.
+- Liste : `rapports_du_superviseur(request.user, ...)` (`services.py`)
 - Détail : `get_object_or_404(RapportJournalier, pk=pk, superviseur=request.user)` (anti-IDOR)
-- Agents dans le formset : `Agent.objects.filter(superviseur=request.user, actif=True)`
+- Agents proposés : `agents_proposes(request.user)`, soit `superviseur=request.user, actif=True` ; un identifiant
+  d'agent envoyé hors de cette liste est refusé par le formulaire.
+
+---
+
+## Écrans (interface téléphone, lot 3.1)
+
+D'après `docs/design/maquette/` (« Agro, responsable technique »), gabarit `base_operations.html`.
+
+- **Liste** `rapport_list` (`/rapports/`) : du plus récent au plus ancien, recherche (`?q=`, sur activité, problème,
+  solution, résultat), filtre par mois (`?mois=2026-12`), 20 par page. Chaque rapport montre son nombre d'agents ;
+  pastille « Enregistré », ou « Agent à noter » quand aucun agent n'est noté.
+- **Rapport du jour** `rapport_create` (`/rapports/nouveau/`) : 7 étapes sur une seule page (date, activité,
+  problème, solution, résultat, agents présents, récapitulatif), un seul envoi. `static/rapports/rapport-du-jour.js`
+  montre une étape à la fois et contrôle l'étape avant « Suivant » ; sans JavaScript, toutes les étapes sont visibles
+  et le serveur contrôle tout. Après une erreur du serveur, la page s'ouvre sur la première étape en erreur.
+  - Formulaires (`forms.py`) : `RapportJournalierForm` (date des travaux, pas dans le futur ; activité obligatoire)
+    et `presences_formset` : une ligne `PresenceForm` par agent actif (présent, implication et maîtrise de 1 à 5,
+    observation). Un agent figure une fois au plus.
+  - Enregistrement : `services.creer_rapport`, rapport et présences dans une même transaction.
+  - Plusieurs rapports le même jour restent possibles (cas présents dans les données).
+- **Détail** `rapport_detail` (`/rapports/<pk>/`) : champs du rapport, agents présents avec
+  « Implication 4 (Très bonne), maîtrise 3 (Autonome) » (`implication_libelle`, `maitrise_libelle` du modèle) et
+  l'observation.
+
+Un rapport ne se modifie pas encore depuis l'interface.
 
 ---
 
@@ -106,7 +132,16 @@ Utilisé pour alimenter les filtres côté `dams`.
 
 ## Règles métier
 
-1. Un superviseur ne voit que ses propres rapports (isolation stricte).
+1. Un superviseur ne voit que ses propres rapports (isolation stricte) ; les pages sont réservées au responsable
+   technique.
 2. L'évaluation (implication, maîtrise) est nominative et par rapport.
 3. Un couple `(rapport, agent)` est unique — pas de doublon par journée.
 4. Les labels incluent le chiffre en préfixe pour comparaison directe.
+5. La date des travaux n'est pas dans le futur.
+6. Seuls les agents actifs du superviseur se notent ; le rapport et ses agents s'enregistrent ensemble ou pas du tout.
+
+## Tests
+
+`rapports/tests.py` : accès par rôle, isolation, rapport du jour (agents proposés, enregistrement avec et sans
+agent, activité obligatoire, date future, agent étranger, inactif ou en double, note hors échelle), liste (statut,
+recherche, mois, pagination qui garde les filtres), détail.

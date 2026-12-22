@@ -1,96 +1,19 @@
-{% extends 'base.html' %}
+{% extends "base_operations.html" %}
+
+{% block title %}{% if agent %}Modifier un agent{% else %}Ajouter un agent{% endif %} – DAMS Agro{% endblock %}
+{% block retour %}{% url 'agent_list' as url_liste %}{% include 'interface/_retour.html' with url=url_liste %}{% endblock %}
+{% block eyebrow %}Agents{% endblock %}
+{% block page_title %}{% if agent %}Modifier un agent{% else %}Ajouter un agent{% endif %}{% endblock %}
 
 {% block content %}
-
-<div class="mb-4">
-
-    <h3>
-        {% if is_update %}
-            Modifier un agent
-        {% else %}
-            Ajouter un agent
-        {% endif %}
-    </h3>
-
-    <p class="text-muted mb-0">
-
-        {% if is_update %}
-            Mise à jour des informations de l'agent.
-        {% else %}
-            Création d'un nouvel agent.
-        {% endif %}
-
-    </p>
-
-</div>
-
-<form method="post">
-
+<form method="post" class="ops-carte max-w-xl" novalidate>
     {% csrf_token %}
-
-    <div class="row">
-
-        <div class="col-md-6 mb-3">
-            <label class="form-label">
-                Prénom
-            </label>
-            {{ form.prenom }}
-        </div>
-
-        <div class="col-md-6 mb-3">
-            <label class="form-label">
-                Nom
-            </label>
-            {{ form.nom }}
-        </div>
-
-        <div class="col-md-6 mb-3">
-            <label class="form-label">
-                Téléphone
-            </label>
-            {{ form.telephone }}
-        </div>
-
-        <div class="col-12 mb-3">
-            <label class="form-label">
-                Note
-            </label>
-            {{ form.note }}
-        </div>
-
-        <div class="col-12 mb-4">
-
-            <div class="form-check">
-
-                {{ form.actif }}
-
-                <label class="form-check-label">
-                    Agent actif
-                </label>
-
-            </div>
-
-        </div>
-
-    </div>
-
-    <div class="d-flex gap-2">
-        <button type="submit"
-        class="btn btn-primary">
-            {% if is_update %}
-                Mettre à jour
-            {% else %}
-                Enregistrer
-            {% endif %}
-    </button>
-
-        <a href="{% url 'agent_list' %}"
-           class="btn btn-outline-secondary">
-            Annuler
-        </a>
-
-    </div>
-
+    {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
+    {% include 'interface/_champ.html' with champ=form.prenom %}
+    {% include 'interface/_champ.html' with champ=form.nom %}
+    {% include 'interface/_champ.html' with champ=form.telephone %}
+    {% include 'interface/_champ.html' with champ=form.actif %}
+    {% include 'interface/_champ.html' with champ=form.note %}
+    <button type="submit" class="ops-bouton-principal w-full">{% if agent %}Enregistrer{% else %}Ajouter l'agent{% endif %}</button>
 </form>
-
 {% endblock %}

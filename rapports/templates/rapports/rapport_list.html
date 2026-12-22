@@ -1,123 +1,54 @@
-{% extends "base.html" %}
+{% extends "base_operations.html" %}
 
-{% block title %}
-Rapports journaliers
-{% endblock %}
+{% block title %}Rapports – DAMS Agro{% endblock %}
+{% block page_title %}Rapports{% endblock %}
 
 {% block content %}
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-
-    <h2 class="h4 mb-0">
-        Mes rapports
-    </h2>
-
-    <a href="{% url 'rapport_create' %}"
-       class="btn btn-primary">
-        <i class="bi bi-plus-circle"></i>
-        <span class="d-none d-md-inline">
-            Nouveau rapport
-        </span>
-    </a>
-
-</div>
-
-{% if rapports %}
-
-    <!-- Desktop -->
-
-    <div class="card shadow-sm d-none d-lg-block">
-
-        <div class="table-responsive">
-
-            <table class="table table-hover mb-0">
-
-                <thead>
-
-                    <tr>
-                        <th>Date</th>
-                        <th>Activité</th>
-                        <th></th>
-                    </tr>
-
-                </thead>
-
-                <tbody>
-
-                {% for rapport in rapports %}
-
-                    <tr>
-
-                        <td>
-                            {{ rapport.date }}
-                        </td>
-
-                        <td>
-                            {{ rapport.activite_realisee|truncatechars:80 }}
-                        </td>
-
-                        <td>
-
-                            <a href="{% url 'rapport_detail' rapport.pk %}"
-                               class="btn btn-sm btn-outline-primary">
-
-                                Consulter
-
-                            </a>
-
-                        </td>
-
-                    </tr>
-
-                {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-    </div>
-
-    <!-- Mobile -->
-
-    <div class="d-lg-none">
-
-        {% for rapport in rapports %}
-
-            <div class="card shadow-sm mb-3">
-
-                <div class="card-body">
-
-                    <div class="small text-muted mb-2">
-                        {{ rapport.date }}
-                    </div>
-
-                    <p class="mb-3">
-                        {{ rapport.activite_realisee|truncatechars:120 }}
-                    </p>
-
-                    <a href="{% url 'rapport_detail' rapport.pk %}"
-                       class="btn btn-outline-primary btn-sm w-100">
-
-                        Consulter
-
-                    </a>
-
-                </div>
-
-            </div>
-
-        {% endfor %}
-
-    </div>
-
+{% if not a_des_rapports %}
+<section class="ops-carte text-center">
+    <p class="ops-titre">Aucun rapport</p>
+    <p class="ops-aide mt-1">Vous n'avez pas encore écrit de rapport.</p>
+    <a href="{% url 'rapport_create' %}" class="ops-bouton-principal w-full mt-3">Écrire un rapport</a>
+</section>
 {% else %}
+<a href="{% url 'rapport_create' %}" class="ops-bouton-principal w-full mb-3"><i class="fa-solid fa-pen" aria-hidden="true"></i>Écrire un rapport</a>
 
-    <div class="alert alert-info">
-        Aucun rapport enregistré.
+<form method="get" class="flex flex-col gap-2.5 mb-3" role="search">
+    <div class="relative">
+        <label for="recherche" class="sr-only">Rechercher</label>
+        <input id="recherche" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher dans mes rapports" class="ops-champ !pl-11">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-[#4a6372]" aria-hidden="true"></i>
     </div>
+    <div class="flex gap-2">
+        <label for="mois" class="sr-only">Mois</label>
+        <select id="mois" name="mois" class="ops-champ flex-1" onchange="this.form.submit()">
+            <option value="">Tous les mois</option>
+            {% for m in mois_possibles %}
+            <option value="{{ m|date:'Y-m' }}" {% if mois and m.year == mois.year and m.month == mois.month %}selected{% endif %}>{{ m|date:'F Y'|capfirst }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="ops-bouton-secondaire !px-4" aria-label="Rechercher"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+    </div>
+    {% if recherche or mois %}
+    <a href="{% url 'rapport_list' %}" class="self-start ops-onglet"><i class="fa-solid fa-xmark" aria-hidden="true"></i>Retirer les filtres</a>
+    {% endif %}
+</form>
 
+<p class="text-sm font-bold mb-2">{{ page.paginator.count }} rapport{{ page.paginator.count|pluralize }}</p>
+<ul class="flex flex-col gap-2.5">
+    {% for rapport in page %}
+    <li><a href="{% url 'rapport_detail' rapport.pk %}" class="ops-carte flex items-center gap-3 !py-3.5">
+        <span class="flex-1 min-w-0">
+            <b class="block">{{ rapport.date|date:"d/m/Y" }}</b>
+            <span class="block text-sm text-[#4a6372] truncate">{{ rapport.activite_realisee|truncatechars:80 }}, {% if rapport.nb_agents %}{{ rapport.nb_agents }} agent{{ rapport.nb_agents|pluralize }}{% else %}aucun agent noté{% endif %}</span>
+            {% if rapport.nb_agents %}<span class="ops-pastille ops-ok mt-1.5">Enregistré</span>{% else %}<span class="ops-pastille ops-attention mt-1.5">Agent à noter</span>{% endif %}
+        </span>
+        <i class="fa-solid fa-chevron-right text-[#4a6372]" aria-hidden="true"></i>
+    </a></li>
+    {% empty %}
+    <li class="ops-carte ops-aide">Aucun rapport ne correspond.</li>
+    {% endfor %}
+</ul>
+{% include 'interface/_pagination.html' with nom='rapports' %}
 {% endif %}
-
 {% endblock %}

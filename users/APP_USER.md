@@ -59,10 +59,20 @@ N'a pas de compte de connexion — est une FK dans les autres apps.
 
 ## Isolation des données
 
+Les pages des agents sont réservées au responsable technique : `users.acces.technique_requise` (connexion, puis
+403 pour tout compte qui n'est pas `superviseur`), aussi employé par `rapports`.
+
 Chaque superviseur ne voit et ne peut assigner que ses propres agents :
 ```python
 Agent.objects.filter(superviseur=request.user, actif=True)
 ```
+Modifier l'agent d'un autre superviseur donne 404.
+
+## Écrans (interface téléphone, lot 3.1)
+
+- **Liste** `agent_list` (`/users/agents/`) : recherche (`?q=`, prénom, nom, téléphone), onglets Actifs (par défaut),
+  Inactifs, Tous (`?statut=`), 20 par page ; `services.agents_du_superviseur`.
+- **Ajout et modification** `agent_create`, `agent_update` : un seul écran (`agent_form.html`).
 
 ---
 
@@ -79,7 +89,7 @@ Agent.objects.filter(superviseur=request.user, actif=True)
 | Formulaire  | Champs                          | Usage                         |
 |-------------|---------------------------------|-------------------------------|
 | `LoginForm` | phone_number, password          | Connexion                     |
-| `AgentForm` | prenom, nom, telephone, actif, note | Création / modification agent |
+| `AgentForm` | prenom, nom, telephone, actif, note | Création / modification agent (libellés en français, téléphone et note facultatifs) |
 
 ---
 
@@ -91,3 +101,8 @@ Agent.objects.filter(superviseur=request.user, actif=True)
    n'apparaissent plus dans les formulaires de saisie.
 4. Les mots de passe sont stockés hashés — jamais en clair.
 5. Toutes les autres apps utilisent `Agent` comme référence opérationnelle.
+
+## Tests
+
+`users/tests.py` : accès par rôle, isolation (lecture et écriture), liste par statut et recherche, ajout rattaché au
+compte connecté, nom obligatoire, modification et mise en inactif.

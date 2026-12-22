@@ -1,100 +1,48 @@
-{% extends 'base.html' %}
+{% extends "base_operations.html" %}
+
+{% block title %}Agents – DAMS Agro{% endblock %}
+{% block page_title %}Agents{% endblock %}
 
 {% block content %}
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h3 class="mb-1">Agents</h3>
-        <p class="text-muted mb-0">
-            Gestion des agents de production
-        </p>
-    </div>
-
-    <a href="{% url 'agent_create' %}"
-       class="btn btn-primary">
-        <i class="bi bi-plus-circle"></i>
-        Ajouter un agent
-    </a>
-</div>
-
-{% if agents %}
-
-<div class="table-responsive">
-
-    <table class="table align-middle">
-
-        <thead>
-            <tr>
-                <th>Nom</th>
-                <th>Téléphone</th>
-                <th>Statut</th>
-                <th></th>
-            </tr>
-        </thead>
-
-        <tbody>
-
-            {% for agent in agents %}
-
-            <tr>
-
-                <td>
-                    <strong>
-                        {{ agent.prenom }} {{ agent.nom }}
-                    </strong>
-                </td>
-
-                <td>
-                    {{ agent.telephone|default:"-" }}
-                </td>
-
-                <td>
-                    {% if agent.actif %}
-                        <span class="badge bg-success">
-                            Actif
-                        </span>
-                    {% else %}
-                        <span class="badge bg-secondary">
-                            Inactif
-                        </span>
-                    {% endif %}
-                </td>
-
-                <td class="text-end">
-
-                    <a href="{% url 'agent_update' agent.pk %}"
-                       class="btn btn-sm btn-outline-primary">
-                        Modifier
-                    </a>
-
-                </td>
-
-            </tr>
-
-            {% endfor %}
-
-        </tbody>
-
-    </table>
-
-</div>
-
+{% if not a_des_agents %}
+<section class="ops-carte text-center">
+    <p class="ops-titre">Aucun agent</p>
+    <p class="ops-aide mt-1">Ajoutez vos agents pour pouvoir les citer dans les rapports.</p>
+    <a href="{% url 'agent_create' %}" class="ops-bouton-principal w-full mt-3">Ajouter un agent</a>
+</section>
 {% else %}
+<a href="{% url 'agent_create' %}" class="ops-bouton-principal w-full mb-3"><i class="fa-solid fa-plus" aria-hidden="true"></i>Ajouter un agent</a>
 
-<div class="text-center py-5">
+<form method="get" class="flex flex-col gap-2.5 mb-3" role="search">
+    <input type="hidden" name="statut" value="{{ statut }}">
+    <div class="relative">
+        <label for="recherche" class="sr-only">Rechercher</label>
+        <input id="recherche" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher un agent" class="ops-champ !pl-11">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-[#4a6372]" aria-hidden="true"></i>
+    </div>
+    <nav aria-label="Statut" class="flex flex-wrap gap-1.5">
+        {% for valeur, libelle in statuts %}
+        <a href="?statut={{ valeur }}{% if recherche %}&amp;q={{ recherche|urlencode }}{% endif %}"
+           class="ops-onglet {% if valeur == statut %}ops-onglet-actif{% endif %}" {% if valeur == statut %}aria-current="true"{% endif %}>{{ libelle }}</a>
+        {% endfor %}
+    </nav>
+</form>
 
-    <i class="bi bi-people fs-1 text-muted"></i>
-
-    <h5 class="mt-3">
-        Aucun agent enregistré
-    </h5>
-
-    <p class="text-muted">
-        Commencez par ajouter votre premier agent.
-    </p>
-
-</div>
-
+<p class="text-sm font-bold mb-2">{{ page.paginator.count }} agent{{ page.paginator.count|pluralize }}</p>
+<ul class="flex flex-col gap-2.5">
+    {% for agent in page %}
+    <li><a href="{% url 'agent_update' agent.pk %}" class="ops-carte flex items-center gap-3 !py-3.5">
+        <span class="flex-1 min-w-0">
+            <b class="block">{{ agent.prenom }} {{ agent.nom }}</b>
+            {% if agent.telephone %}<span class="text-sm text-[#4a6372]">{{ agent.telephone }}</span><br>{% endif %}
+            <span class="ops-pastille {% if agent.actif %}ops-ok{% else %}ops-neutre{% endif %} mt-1.5">{% if agent.actif %}Actif{% else %}Inactif{% endif %}</span>
+        </span>
+        <i class="fa-solid fa-chevron-right text-[#4a6372]" aria-hidden="true"></i>
+    </a></li>
+    {% empty %}
+    <li class="ops-carte ops-aide">Aucun agent ne correspond.</li>
+    {% endfor %}
+</ul>
+{% include 'interface/_pagination.html' with nom='agents' %}
 {% endif %}
-
 {% endblock %}

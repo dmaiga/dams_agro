@@ -1,0 +1,12 @@
+{# Un champ de formulaire Django au style des opérations : {% include 'interface/_champ.html' with champ=form.nom %}. #}
+{# Une case à cocher se met à côté de son libellé ; l'aide et les erreurs suivent le champ.                          #}
+<div class="mb-4">
+    {% if champ.widget_type == 'checkbox' %}
+    <label for="{{ champ.id_for_label }}" class="flex items-center gap-3 min-h-12 text-[15px] font-semibold cursor-pointer">{{ champ }}{{ champ.label }}</label>
+    {% else %}
+    <label for="{{ champ.id_for_label }}" class="ops-libelle">{{ champ.label }}</label>
+    {{ champ }}
+    {% endif %}
+    {% if champ.help_text %}<p class="ops-aide mt-1">{{ champ.help_text }}</p>{% endif %}
+    {% if champ.errors %}<ul class="errorlist">{% for e in champ.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>

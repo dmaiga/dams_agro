@@ -1,118 +1,65 @@
-from django.contrib.auth.decorators import login_required
-from django.forms import modelformset_factory
-from django.shortcuts import render, redirect, get_object_or_404
+"""Rapports du responsable technique (interface téléphone) : liste, rapport du jour en étapes, détail."""
+from datetime import date, timedelta
 
-from users.models import Agent
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
-from rapports.forms import (
-    RapportJournalierForm,
-    ParticipationAgentForm,
-)
-from rapports.models import (
-    RapportJournalier,
-    ParticipationAgent,
-)
-from django.forms import modelformset_factory
+from interface.services.liste import paginer
+from rapports.forms import RapportJournalierForm, presences_formset
+from rapports.models import RapportJournalier
+from rapports.services import agents_proposes, creer_rapport, mois_des_rapports, rapports_du_superviseur
+from users.acces import technique_requise
 
-ParticipationFormSet = modelformset_factory(
-    ParticipationAgent,
-    form=ParticipationAgentForm,
-    extra=1,
-    can_delete=False,
-)
 
-@login_required
+def _mois_demande(valeur):
+    """`?mois=2026-12` en date du premier du mois ; une valeur invalide est ignorée."""
+    try:
+        annee, mois = valeur.split('-')
+        return date(int(annee), int(mois), 1)
+    except (AttributeError, ValueError):
+        return None
+
+
+@technique_requise
 def rapport_list(request):
-    rapports = RapportJournalier.objects.filter(
-        superviseur=request.user
-    )
-    context = {
-        "rapports": rapports,
-    }
-    return render(
-        request,
-        "rapports/rapport_list.html",
-        context,
-    )
+    recherche = request.GET.get('q', '').strip()
+    mois = _mois_demande(request.GET.get('mois'))
+    page, parametres = paginer(request, rapports_du_superviseur(request.user, recherche, mois))
+    return render(request, 'rapports/rapport_list.html', {
+        'page': page,
+        'parametres': parametres,
+        'recherche': recherche,
+        'mois': mois,
+        'mois_possibles': mois_des_rapports(request.user),
+        'a_des_rapports': request.user.rapports.exists(),
+    })
 
-@login_required
+
+@technique_requise
 def rapport_create(request):
+    agents = agents_proposes(request.user)
+    donnees = request.POST if request.method == 'POST' else None
+    form = RapportJournalierForm(donnees, initial={'date': timezone.localdate()})
+    presences = presences_formset(agents, donnees)
+    if donnees is not None and form.is_valid() and presences.is_valid():
+        rapport = creer_rapport(request.user, form.cleaned_data, presences.presences())
+        messages.success(request, f"Le rapport du {rapport.date:%d/%m/%Y} est enregistré.")
+        return redirect('rapport_detail', pk=rapport.pk)
+    aujourdhui = timezone.localdate()
+    return render(request, 'rapports/rapport_create.html', {
+        'form': form,
+        'presences': presences,
+        'aujourdhui': aujourdhui,
+        'hier': aujourdhui - timedelta(days=1),
+    })
 
-    if request.method == "POST":
-        form = RapportJournalierForm(request.POST)
-        formset = ParticipationFormSet(
-            request.POST or None,
-            queryset=ParticipationAgent.objects.none()
-        )
-        agents = Agent.objects.filter(
-            superviseur=request.user,
-            actif=True,
-        )
-        for form_participant in formset:
-            form_participant.fields[
-                "agent"
-            ].queryset = agents
 
-        if form.is_valid() and formset.is_valid():
-            rapport = form.save(commit=False)
-            rapport.superviseur = request.user
-            rapport.save()
-
-            participations = formset.save(commit=False)
-
-            for participation in participations:
-
-                if participation.agent_id:
-
-                    participation.rapport = rapport
-                    participation.save()
-
-            return redirect(
-                "rapport_detail",
-                pk=rapport.pk
-            )
-    else:
-        form = RapportJournalierForm()
-        formset = ParticipationFormSet(
-            queryset=ParticipationAgent.objects.none()
-        )
-        agents = Agent.objects.filter(
-            superviseur=request.user,
-            actif=True,
-        )
-        for form_participant in formset:
-            form_participant.fields[
-                "agent"
-            ].queryset = agents
-
-    context = {
-        "form": form,
-        "formset": formset,
-    }
-
-    return render(
-        request,
-        "rapports/rapport_create.html",
-        context,
-    )
-
-@login_required
+@technique_requise
 def rapport_detail(request, pk):
-
-    rapport = get_object_or_404(
-        RapportJournalier,
-        pk=pk,
-        superviseur=request.user,
-    )
-    participants = rapport.participants.select_related(
-        "agent"
-    )
-    context = {
-        "rapport": rapport,
-        "participants": participants,
-    }
-    return render(
-        request,
-        "rapports/rapport_detail.html",
-        context,
-    )
+    # Un rapport d'un autre superviseur donne 404 (pas de fuite par l'URL).
+    rapport = get_object_or_404(RapportJournalier, pk=pk, superviseur=request.user)
+    return render(request, 'rapports/rapport_detail.html', {
+        'rapport': rapport,
+        'participants': rapport.participants.select_related('agent').order_by('agent__nom', 'agent__prenom'),
+    })
