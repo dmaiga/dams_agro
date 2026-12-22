@@ -1,0 +1,3 @@
+# Outils du poste de développement (contrôles locaux, scripts/ci_locale.py), en plus de l'application.
+-r requirements.txt
+ruff==0.15.22

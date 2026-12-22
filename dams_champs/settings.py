@@ -42,6 +42,21 @@ ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localh
 # derrière un proxy) : « https://nom » séparées par des virgules. Vide en local.
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
+# HTTPS en production (cPanel de LWS : Apache et Passenger ; le certificat et le serveur relèvent de l'hébergement).
+# Actif par défaut hors développement (la PWA l'exige de toute façon) ; `HTTPS=False` seulement pour un essai en HTTP.
+HTTPS = os.getenv("HTTPS", "False" if DEBUG else "True") == "True"
+if HTTPS:
+    # Pas de SECURE_PROXY_SSL_HEADER : aucun proxy devant Django, Passenger lui transmet le vrai schéma ; lire cet
+    # en-tête laisserait un visiteur se déclarer en HTTPS.
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Pas de HSTS, volontairement (décision du 22/12/2026) : DAMS Agro est un sous-domaine d'un domaine qui héberge
+    # d'autres applications ; un en-tête HSTS reste gravé dans les navigateurs et pourrait bloquer un voisin.
+    # La redirection HTTPS et les cookies sécurisés suffisent ici.
+    SECURE_HSTS_SECONDS = 0
+    SILENCED_SYSTEM_CHECKS = ["security.W004"]
+
 # Clé API pour l'authentification de DAMS Distribution sur /api/engagements/.
 # Configurée via variable d'environnement — jamais codée en dur.
 DAMS_DISTRIBUTION_API_KEY = os.getenv("DAMS_DISTRIBUTION_API_KEY", "")
@@ -142,14 +157,35 @@ WSGI_APPLICATION = 'dams_champs.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-# SQLite, en développement comme en production (décision du 22/12/2026 : quelques utilisateurs, un serveur ; la
-# sauvegarde est une copie du fichier). `SQLITE_PATH` permet de placer la base hors du dépôt sur le serveur.
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.getenv('SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
+# PostgreSQL, en développement comme en production (décision du 22/12/2026, même moteur que dams) : variables DB_*.
+# `DB_ENGINE=sqlite` lit encore une base SQLite (`SQLITE_PATH`, défaut db.sqlite3) : source de
+# scripts/migrer_vers_postgresql.py, rien d'autre.
+DB_ENGINE = os.getenv("DB_ENGINE", "postgresql")
+if DB_ENGINE == "sqlite":
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.getenv('SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
+        }
     }
-}
+elif DB_ENGINE == "postgresql":
+    if not os.getenv("DB_NAME"):
+        raise ImproperlyConfigured("DB_NAME manquante : configurer la base PostgreSQL dans le .env (voir .env.example).")
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.getenv('DB_NAME'),
+            'USER': os.getenv('DB_USER', ''),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            'HOST': os.getenv('DB_HOST', 'localhost'),
+            'PORT': os.getenv('DB_PORT', '5432'),
+            # Connexions gardées une minute et vérifiées avant usage : moins de connexions ouvertes par requête.
+            'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '60')),
+            'CONN_HEALTH_CHECKS': True,
+        }
+    }
+else:
+    raise ImproperlyConfigured("DB_ENGINE vaut « postgresql » (défaut) ou « sqlite » (source de la migration).")
 
 
 # Password validation

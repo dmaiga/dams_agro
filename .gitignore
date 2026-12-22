@@ -78,3 +78,7 @@ htmlcov/
 *.bak
 *.tmp
 
+
+# Sauvegardes de la base (scripts/sauvegarder_base.py) : jamais dans le dépôt
+sauvegardes/
+*.dump

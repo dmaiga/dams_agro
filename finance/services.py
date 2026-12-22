@@ -63,7 +63,8 @@ def modifier_operation(*, operation, form, utilisateur, motif=''):
     Retourne True si quelque chose a changé."""
     _verifier_modifiable(operation)
     with transaction.atomic():
-        ancienne = (Operation.objects.select_for_update().select_related('categorie', 'produit_vendu')
+        # Verrou sur l'opération seule : PostgreSQL refuse FOR UPDATE sur une relation facultative jointe.
+        ancienne = (Operation.objects.select_for_update(of=('self',)).select_related('categorie', 'produit_vendu')
                     .get(pk=operation.pk))
         avant = etat(ancienne)
         nouvelle = form.save()
@@ -98,9 +99,11 @@ def annuler_operation(*, operation, utilisateur, motif):
 
 def totaux(queryset):
     """Revenus, dépenses et résultat d'un ensemble d'opérations : simples sommes, annulées exclues."""
-    actives = queryset.filter(est_annulee=False)
-    revenus = actives.filter(operation_type='revenu').aggregate(t=Sum('amount'))['t'] or ZERO
-    depenses = actives.filter(operation_type__in=TYPES_DEPENSE).aggregate(t=Sum('amount'))['t'] or ZERO
+    sommes = queryset.filter(est_annulee=False).aggregate(  # une seule requête pour les deux sommes
+        revenus=Sum('amount', filter=Q(operation_type='revenu')),
+        depenses=Sum('amount', filter=Q(operation_type__in=TYPES_DEPENSE)),
+    )
+    revenus, depenses = sommes['revenus'] or ZERO, sommes['depenses'] or ZERO
     return {'revenus': revenus, 'depenses': depenses, 'resultat': revenus - depenses}
 
 
@@ -161,9 +164,11 @@ def mois_des_depenses():
 def prix_de_vente_habituels():
     """{produit: prix unitaire de sa dernière vente non annulée}, en nombres entiers ; sert à conseiller le prix de
     cession d'un envoi (environ 2 000 F de moins)."""
-    prix = {}
-    for produit_id, unit_price in (ventes().filter(est_annulee=False, unit_price__isnull=False)
-                                   .exclude(produit_vendu=None).order_by('operation_date', 'created_at')
-                                   .values_list('produit_vendu_id', 'unit_price')):
-        prix[str(produit_id)] = int(unit_price)
-    return prix
+    # Une ligne par produit, la plus récente, choisie par PostgreSQL (DISTINCT ON) au lieu de parcourir les ventes.
+    dernieres = (Operation.objects
+                 .filter(operation_type='revenu', est_annulee=False, unit_price__isnull=False,
+                         produit_vendu__isnull=False)
+                 .order_by('produit_vendu_id', '-operation_date', '-created_at')
+                 .distinct('produit_vendu_id')
+                 .values_list('produit_vendu_id', 'unit_price'))
+    return {str(produit_id): int(prix) for produit_id, prix in dernieres}
