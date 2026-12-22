@@ -1,0 +1,2 @@
+# Crochets git : fins de ligne Unix, sinon « /bin/sh^M » ne s’exécute pas sur un poste Windows.
+.githooks/* text eol=lf
