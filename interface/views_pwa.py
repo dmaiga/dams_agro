@@ -93,3 +93,16 @@ def service_worker(request):
 @require_GET
 def hors_ligne(request):
     return render(request, 'interface/pwa/hors_ligne.html')
+
+
+@require_GET
+def sante(request):
+    """/health : public et minimal (aucune donnée), pour la supervision. 200 si la base répond, 503 sinon."""
+    from django.db import connection
+    from django.http import JsonResponse
+    try:
+        with connection.cursor() as curseur:
+            curseur.execute('SELECT 1')
+    except Exception:  # noqa: BLE001 — toute panne de base rend 503, sans détail
+        return JsonResponse({'statut': 'base indisponible'}, status=503)
+    return JsonResponse({'statut': 'ok'})

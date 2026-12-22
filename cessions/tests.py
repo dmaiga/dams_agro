@@ -133,9 +133,11 @@ class CessionTransmissionTests(TestCase):
         self.assertIsNotNone(self.cession.transmise_le)
 
 
+@override_settings(DAMS_DISTRIBUTION_API_KEY='cle-test')
 class CessionAPITests(TestCase):
 
     def setUp(self):
+        self.client.defaults['HTTP_X_API_KEY'] = 'cle-test'
         self.produit = ProduitAgricole.objects.create(nom='Concombre')
         self.cession = Cession.objects.create(
             produit=self.produit,

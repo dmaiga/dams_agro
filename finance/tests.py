@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from cessions.models import ProduitAgricole
@@ -113,10 +113,12 @@ class AnnulationTests(_Base):
         self.assertEqual(vente.label, 'Vente de concombre')
 
 
+@override_settings(DAMS_DISTRIBUTION_API_KEY='cle-test')
 class TotauxEtAPITests(_Base):
 
     def setUp(self):
         super().setUp()
+        self.client.defaults['HTTP_X_API_KEY'] = 'cle-test'
         _vente(quantity=Decimal('5'), unit_price=Decimal('1900'))                      # 9 500
         _vente(quantity=Decimal('1'), unit_price=Decimal('500'), est_annulee=True)      # ne compte pas
         Operation.objects.create(operation_type='depense', label='Essence', amount=Decimal('2000'),

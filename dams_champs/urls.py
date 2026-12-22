@@ -20,8 +20,13 @@ from django.urls import path, include
 from users.views import login_view
 from interface import views_pwa
 from interface.views import MotDePasseView, accueil, historique
-from finance.api_views import *
-from rapports.api_views import *
+from finance.api_views import (
+    CategorieListAPIView,
+    DashboardAPIView,
+    OperationDetailAPIView,
+    OperationListAPIView,
+)
+from rapports.api_views import RapportDetailAPIView, RapportListAPIView, SuperviseurListAPIView
 from cultures.api_views import (
     FicheCultureListAPIView,
     FicheCultureDetailAPIView,
@@ -50,6 +55,7 @@ urlpatterns = [
     path('sw.js', views_pwa.service_worker, name='pwa_service_worker'),
     path('manifest.webmanifest', views_pwa.manifeste, name='pwa_manifeste'),
     path('hors-ligne/', views_pwa.hors_ligne, name='pwa_hors_ligne'),
+    path('health', views_pwa.sante, name='sante'),
     path('users/', include('users.urls') ),
     path('finance/', include('finance.urls')),
     path('rapports/', include('rapports.urls')),

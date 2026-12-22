@@ -9,7 +9,7 @@ from rest_framework import status
 
 from finance.api_views import DateFilterMixin
 from engagements.models import EngagementFinancier, RemboursementEngagement
-from engagements.permissions import HasDamsDistributionAPIKey
+from dams_champs.api_cle import HasDamsDistributionAPIKey
 from engagements.serializers import (
     EngagementFinancierSerializer,
     EngagementFinancierDetailSerializer,
