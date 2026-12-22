@@ -1,0 +1,36 @@
+{% extends "base_operations.html" %}
+{% load humanize %}
+
+{% block title %}Dépense du {{ depense.operation_date|date:"d/m/Y" }} – DAMS Agro{% endblock %}
+{% block retour %}{% url 'depense_list' as url_liste %}{% include 'interface/_retour.html' with url=url_liste %}{% endblock %}
+{% block eyebrow %}Dépenses{% endblock %}
+{% block page_title %}{{ depense.label }}{% endblock %}
+
+{% block content %}
+{% if depense.est_annulee %}
+<section class="ops-carte mb-3 !border-[#a64400]">
+    <span class="ops-pastille ops-neutre">Annulée</span>
+    <p class="mt-2 text-[15px]">Annulée le {{ depense.annulee_le|date:"d/m/Y" }} : {{ depense.motif_annulation }}</p>
+    <p class="ops-aide mt-1">Elle reste visible mais ne compte plus dans les totaux.</p>
+</section>
+{% endif %}
+
+<section class="ops-carte mb-3">
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 {% if depense.est_annulee %}line-through opacity-70{% endif %}">
+        <dt>Catégorie</dt><dd class="font-bold text-right">{{ depense.categorie.nom|default:"—" }}</dd>
+        <dt>Montant</dt><dd class="font-bold text-right">{{ depense.amount|floatformat:0|intcomma }} F</dd>
+        {% if depense.quantity is not None and depense.unit_price is not None %}
+        <dt>Détail</dt><dd class="text-right">{{ depense.quantity|floatformat:"-2" }} × {{ depense.unit_price|floatformat:"-2"|intcomma }} F</dd>
+        {% endif %}
+        <dt>Date</dt><dd class="font-bold text-right">{{ depense.operation_date|date:"d/m/Y" }}</dd>
+        {% if depense.note %}<dt>Note</dt><dd class="font-bold text-right break-words">{{ depense.note }}</dd>{% endif %}
+    </dl>
+</section>
+
+{% if not depense.est_annulee %}
+<a href="{% url 'depense_update' depense.pk %}" class="ops-bouton-principal w-full mb-2"><i class="fa-solid fa-pen" aria-hidden="true"></i>Corriger la dépense</a>
+{% url 'depense_annuler' depense.pk as url_annuler %}{% include 'finance/_annuler.html' with url=url_annuler quoi='cette dépense' bouton='Annuler la dépense' %}
+{% endif %}
+
+{% include 'finance/_historique.html' with operation=depense %}
+{% endblock %}

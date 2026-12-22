@@ -1,0 +1,16 @@
+{# Historique d'une opération (créée, modifiée, annulée) : {% include 'finance/_historique.html' with operation=... %}, `historique` fourni. #}
+<section class="ops-carte">
+    <p class="ops-eyebrow">Historique</p>
+    <ul class="mt-1">
+        {% for ligne in historique %}
+        <li class="py-3 border-b border-[#c2d8e0]">
+            <b>{{ ligne.get_action_display }}</b> <span class="ops-aide">le {{ ligne.date_action|date:"d/m/Y à H:i" }}{% if ligne.utilisateur %}, par {{ ligne.utilisateur.full_name }}{% endif %}</span>
+            {% for cle, avant, apres in ligne.changements %}
+            <p class="text-[15px]">{{ cle|capfirst }} : {{ avant }} → <b>{{ apres }}</b></p>
+            {% endfor %}
+            {% if ligne.motif %}<p class="ops-aide">{{ ligne.motif }}</p>{% endif %}
+        </li>
+        {% endfor %}
+        <li class="py-3"><b>Saisie</b> <span class="ops-aide">le {{ operation.created_at|date:"d/m/Y à H:i" }}</span></li>
+    </ul>
+</section>

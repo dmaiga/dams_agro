@@ -1,65 +1,41 @@
-{% extends 'base.html' %}
+{% extends "base_operations.html" %}
+
+{% block title %}Catégories – DAMS Agro{% endblock %}
+{% block retour %}{% url 'accueil' as url_accueil %}{% include 'interface/_retour.html' with url=url_accueil %}{% endblock %}
+{% block eyebrow %}Plus{% endblock %}
+{% block page_title %}Catégories des dépenses{% endblock %}
 
 {% block content %}
+<section class="ops-carte mb-3">
+    <p class="ops-aide mb-1">Proposées à la saisie d'une dépense.</p>
+    <ul>
+        {% for c in proposees %}
+        <li class="flex items-center justify-between gap-2 py-3 border-b border-[#c2d8e0] last:border-b-0">
+            <b>{{ c.nom }}</b><span class="ops-aide">{{ c.nb_operations }} dépense{{ c.nb_operations|pluralize }}</span>
+        </li>
+        {% empty %}
+        <li class="py-3 ops-aide">Aucune catégorie pour l'instant.</li>
+        {% endfor %}
+    </ul>
+</section>
 
-<div class="row justify-content-center">
-    <div class="col-12 col-lg-8">
+<form method="post" class="ops-carte mb-3" novalidate>
+    {% csrf_token %}
+    <p class="ops-titre mb-3">Ajouter une catégorie</p>
+    {% include 'interface/_champ.html' with champ=form.nom %}
+    <button type="submit" class="ops-bouton-principal w-full">Ajouter</button>
+</form>
 
-        <div class="d-flex align-items-center justify-content-between mb-4">
-            <div>
-                <h4 class="mb-0 fw-bold">Configurations</h4>
-                <p class="text-muted small mb-0">Gestion des catégories de dépenses</p>
-            </div>
-           
-        </div>
-
-        <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
-            <div class="card-header bg-white py-3 border-bottom"> 
-                <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0 fw-bold text-dark">
-                       Catégories actives
-                    </h6>
-                    <span class="badge bg-primary rounded-pill">
-                        {{ categories.count }} au total
-                    </span>
-                </div>
-            </div>
-
-            <div class="card-body p-0">
-                <div class="list-group list-group-flush">
-                    {% for categorie in categories %}
-                        <div class="list-group-item py-3 px-4 border-start-0 border-end-0">
-                            <div class="d-flex align-items-center">
-                                
-                                
-                                <div class="flex-grow-1">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <h6 class="mb-0 fw-bold text-dark">{{ categorie.nom }}</h6>
-                                       
-                                    </div>
-                                    <p class="text-muted small mb-0 mt-1">
-                                        {% if categorie.description %}
-                                            {{ categorie.description }}
-                                        {% else %}
-                                            <span class="fst-italic opacity-50">Aucune description fournie.</span>
-                                        {% endif %}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    {% empty %}
-                        <div class="text-center py-5">
-                            
-                            <p class="text-muted mb-0">Aucune catégorie disponible.</p>
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-
-       
-
-    </div>
-</div>
-
+{% if autres %}
+<section class="ops-carte">
+    <p class="ops-aide mb-1">Non proposées pour une dépense (revenus, stock).</p>
+    <ul>
+        {% for c in autres %}
+        <li class="flex items-center justify-between gap-2 py-3 border-b border-[#c2d8e0] last:border-b-0">
+            <span>{{ c.nom }}</span><span class="ops-aide">{{ c.get_usage_type_display }}</span>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
 {% endblock %}

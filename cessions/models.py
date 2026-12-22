@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from django.db import models
 
@@ -61,6 +62,12 @@ class ProduitAgricole(models.Model):
     def nom_affiche(self):
         """Nom à l'écran, le même quelle que soit la saisie : « Gombo »."""
         return self.nom[:1].upper() + self.nom[1:]
+
+    def quantite_avec_unite(self, quantite):
+        """« 10 unités », « 1 unité », « 16 kg », « 3 sacs » : l'unité prend un s à partir de 2, sauf « kg »."""
+        nombre = '' if quantite is None else f"{Decimal(quantite).normalize():f}".replace('.', ',')
+        pluriel = self.unite != 'kg' and quantite is not None and quantite >= 2
+        return f"{nombre} {self.unite}{'s' if pluriel else ''}"
 
     def __str__(self):
         return self.nom_affiche

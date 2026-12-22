@@ -1,0 +1,42 @@
+{% extends "base_operations.html" %}
+{% load interface %}
+{% load humanize %}
+{# Détail d'un envoi : renvoyer s'il n'est pas parti ; un envoi erroné ne se modifie pas, il s'annule puis se refait. #}
+
+{% block title %}Envoi du {{ cession.date_cession|date:"d/m/Y" }} – DAMS Agro{% endblock %}
+{% block retour %}{% url 'cession_list' as url_liste %}{% include 'interface/_retour.html' with url=url_liste %}{% endblock %}
+{% block eyebrow %}Envois{% endblock %}
+{% block page_title %}{% if cession.statut == 'transmise' %}Envoi parti{% elif cession.statut == 'echec' %}Envoi en échec{% elif cession.est_annulee %}Envoi annulé{% else %}Envoi en attente{% endif %}{% endblock %}
+
+{% block content %}
+<section class="ops-carte mb-3">
+    {% include 'cessions/_statut.html' %}
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 mt-3 {% if cession.est_annulee %}line-through opacity-70{% endif %}">
+        <dt>Produit</dt><dd class="font-bold text-right">{{ cession.produit.nom_affiche }}</dd>
+        <dt>Quantité</dt><dd class="font-bold text-right">{% quantite_unite cession.produit cession.quantite %}</dd>
+        <dt>Prix de cession</dt><dd class="font-bold text-right">{{ cession.prix_cession|floatformat:"-2"|intcomma }} F par {{ cession.produit.unite }} <span class="font-normal">(information)</span></dd>
+        <dt>Date</dt><dd class="font-bold text-right">{{ cession.date_cession|date:"d/m/Y" }}</dd>
+    </dl>
+    {% if cession.transmise_le %}<p class="ops-aide mt-3">Transmis le {{ cession.transmise_le|date:"d/m/Y à H:i" }}.</p>{% endif %}
+    {% if cession.est_annulee %}<p class="ops-aide mt-3">Annulé le {{ cession.annulee_le|date:"d/m/Y à H:i" }}.</p>{% endif %}
+    {% if cession.peut_etre_renvoyee and cession.derniere_erreur %}<p class="mt-3 text-[15px] text-[#b3261e]">Raison : {{ cession.derniere_erreur }}</p>{% endif %}
+</section>
+
+{% if cession.est_annulee %}
+<a href="{% url 'cession_create' %}?depuis={{ cession.pk }}" class="ops-bouton-principal w-full"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>Refaire cet envoi</a>
+{% else %}
+    {% if cession.peut_etre_renvoyee %}
+    <form method="post" action="{% url 'cession_renvoyer' cession.pk %}" class="mb-2">
+        {% csrf_token %}
+        <button type="submit" class="ops-bouton-principal w-full"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>Renvoyer l'envoi</button>
+    </form>
+    {% endif %}
+    <p class="ops-aide my-3">Un envoi erroné ne se modifie pas : annulez-le, puis renvoyez-le avec les bonnes valeurs. Chez DAMS Distribution, le lot est retiré s'il n'a pas encore servi.</p>
+    <form method="post" action="{% url 'cession_annuler' cession.pk %}" class="flex flex-col gap-2"
+          onsubmit="return confirm('Annuler cet envoi ? Chez DAMS Distribution, le lot sera retiré s\'il n\'a pas encore servi.');">
+        {% csrf_token %}
+        <button type="submit" name="refaire" value="1" class="ops-bouton-secondaire w-full">Annuler puis renvoyer</button>
+        <button type="submit" class="ops-bouton w-full bg-white text-[#b3261e] !border-[#b3261e]">Annuler cet envoi</button>
+    </form>
+{% endif %}
+{% endblock %}

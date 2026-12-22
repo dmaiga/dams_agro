@@ -36,3 +36,9 @@ _empreinte_memo = lru_cache(maxsize=None)(_empreinte_brute)
 def static_v(chemin):
     version = _empreinte_brute(chemin) if settings.DEBUG else _empreinte_memo(chemin)
     return f"{static(chemin)}?v={version}" if version else static(chemin)
+
+
+@register.simple_tag
+def quantite_unite(produit, quantite):
+    """« 10 unités », « 16 kg » : {% quantite_unite cession.produit cession.quantite %}."""
+    return produit.quantite_avec_unite(quantite)

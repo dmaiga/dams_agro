@@ -7,6 +7,8 @@ responsable technique (`type_user='superviseur'`) ont chacun leur menu ; un autr
 """
 from dataclasses import dataclass, field
 
+from cessions.models import Cession
+
 
 @dataclass(frozen=True)
 class Entree:
@@ -24,14 +26,16 @@ def _financier():
     barre = [
         Entree("Accueil", 'accueil', 'fa-house'),
         Entree("Ventes", 'vente_list', 'fa-cart-shopping', ('vente_create', 'vente_detail', 'vente_update')),
-        Entree("Dépenses", 'expense_create', 'fa-file-invoice'),
-        Entree("Envois", 'cession_list', 'fa-truck', ('cession_create',)),
+        Entree("Dépenses", 'depense_list', 'fa-file-invoice', ('depense_create', 'depense_detail', 'depense_update')),
+        Entree("Envois", 'cession_list', 'fa-truck', ('cession_create', 'cession_detail'),
+               compteur=Cession.objects.filter(statut=Cession.STATUT_ECHEC).count()),
     ]
     plus = [
         ("Argent", [
-            Entree("Toutes les opérations", 'operation_list', 'fa-list',
-                   ('operation_detail', 'operation_update', 'operation_entry')),
             Entree("Catégories", 'category_list', 'fa-tags'),
+        ]),
+        ("Suivi", [
+            Entree("Historique", 'historique', 'fa-clock-rotate-left'),
         ]),
     ]
     return "Responsable financier", barre, plus

@@ -1,0 +1,57 @@
+{% extends "base_operations.html" %}
+{% load interface %}
+{# Dépense sur un seul écran (décision du 21/12/2026) : catégorie, libellé, montant, date, note.               #}
+{# Quantité et prix unitaire restent facultatifs (repliés) : donnés ensemble, ils calculent le montant.          #}
+{# Sert aussi à la corriger (`depense` fourni) : le motif est alors demandé et l'historique garde l'avant.      #}
+
+{% block title %}{% if depense %}Corriger une dépense{% else %}Nouvelle dépense{% endif %} – DAMS Agro{% endblock %}
+{% block retour %}{% if depense %}{% url 'depense_detail' depense.pk as url_retour %}{% else %}{% url 'depense_list' as url_retour %}{% endif %}{% include 'interface/_retour.html' with url=url_retour %}{% endblock %}
+{% block eyebrow %}Dépenses{% endblock %}
+{% block page_title %}{% if depense %}Corriger la dépense du {{ depense.operation_date|date:"d/m/Y" }}{% else %}Nouvelle dépense{% endif %}{% endblock %}
+
+{% block content %}
+<form method="post" class="ops-carte max-w-xl" novalidate data-depense>
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
+
+    <fieldset class="mb-4">
+        <legend class="ops-libelle">Catégorie</legend>
+        <div class="flex flex-wrap gap-1.5">
+            {% for choix in form.categorie %}{% if choix.data.value %}
+            <label>
+                <input type="radio" name="{{ form.categorie.html_name }}" value="{{ choix.data.value }}" class="peer sr-only"
+                       {% if choix.data.selected %}checked{% endif %}>
+                <span class="ops-onglet cursor-pointer peer-checked:bg-[#005a7d] peer-checked:border-[#005a7d] peer-checked:text-white
+                             peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0075a1]">{{ choix.choice_label }}</span>
+            </label>
+            {% endif %}{% endfor %}
+        </div>
+        {% if form.categorie.errors %}<ul class="errorlist">{% for e in form.categorie.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </fieldset>
+
+    {% include 'interface/_champ.html' with champ=form.label %}
+    {% include 'interface/_champ.html' with champ=form.amount %}
+
+    <details class="mb-4" {% if form.quantity.value or form.unit_price.value or form.quantity.errors or form.unit_price.errors %}open{% endif %}>
+        <summary class="list-none flex items-center justify-between min-h-11 cursor-pointer font-semibold text-[#005a7d]">
+            Quantité et prix unitaire (facultatif)<i class="fa-solid fa-chevron-down ops-chevron" aria-hidden="true"></i>
+        </summary>
+        <p class="ops-aide mb-3">Donnés ensemble, ils calculent le montant. Videz-les pour saisir le montant seul.</p>
+        <div class="grid grid-cols-2 gap-3">
+            {% include 'interface/_champ.html' with champ=form.quantity %}
+            {% include 'interface/_champ.html' with champ=form.unit_price %}
+        </div>
+    </details>
+
+    {% include 'interface/_champ.html' with champ=form.operation_date %}
+    {% include 'interface/_champ.html' with champ=form.note %}
+    {% if depense %}{% include 'interface/_champ.html' with champ=form.motif %}{% endif %}
+
+    <button type="submit" class="ops-bouton-principal w-full">{% if depense %}Corriger la dépense{% else %}Enregistrer la dépense{% endif %}</button>
+    {% if depense %}<p class="ops-aide mt-2 text-center">Rien n'est effacé : l'ancienne valeur reste visible dans l'historique.</p>{% endif %}
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static_v 'finance/depense.js' %}" defer></script>
+{% endblock %}

@@ -19,7 +19,7 @@ from django.urls import path, include
 
 from users.views import login_view
 from interface import views_pwa
-from interface.views import accueil
+from interface.views import MotDePasseView, accueil, historique
 from finance.api_views import *
 from rapports.api_views import *
 from cultures.api_views import (
@@ -44,6 +44,8 @@ urlpatterns = [
     path('admin/', admin.site.urls ),
     path('', login_view, name='login' ),
     path('accueil/', accueil, name='accueil'),
+    path('historique/', historique, name='historique'),
+    path('mot-de-passe/', MotDePasseView.as_view(), name='mot_de_passe'),
     # PWA : service worker à la racine (portée = tout le site), manifeste, page « hors ligne ». Publiques, sans donnée.
     path('sw.js', views_pwa.service_worker, name='pwa_service_worker'),
     path('manifest.webmanifest', views_pwa.manifeste, name='pwa_manifeste'),

@@ -1,91 +1,57 @@
-{% extends 'base.html' %}
+{% extends "base_operations.html" %}
+{% load interface %}
+
+{% block title %}Envois – DAMS Agro{% endblock %}
+{% block page_title %}Envois{% endblock %}
 
 {% block content %}
-<div class="container-fluid p-0" style="max-width: 760px;">
+{% if not a_des_envois %}
+<section class="ops-carte text-center">
+    <p class="ops-titre">Aucun envoi</p>
+    <p class="ops-aide mt-1">Vous n'avez pas encore envoyé de produit à la distribution.</p>
+    <a href="{% url 'cession_create' %}" class="ops-bouton-principal w-full mt-3">Nouvel envoi</a>
+</section>
+{% else %}
+<a href="{% url 'cession_create' %}" class="ops-bouton-principal w-full mb-3"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvel envoi</a>
 
-    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-
-        <div>
-            <h2 class="fw-bold mb-1">Envois à DAMS</h2>
-            <p class="text-muted small mb-0">
-                Produits envoyés à DAMS Distribution. Un envoi faux s'annule puis se refait.
-            </p>
-        </div>
-
-        <a href="{% url 'cession_create' %}" class="btn btn-primary fw-bold shadow-sm text-nowrap">
-            <i class="bi bi-plus-lg me-1"></i> Nouvel envoi
-        </a>
-
+<form method="get" class="flex flex-col gap-2.5 mb-3" role="search">
+    <input type="hidden" name="etat" value="{{ etat }}">
+    <div class="relative">
+        <label for="recherche" class="sr-only">Rechercher</label>
+        <input id="recherche" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher un produit" class="ops-champ !pl-11">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-[#4a6372]" aria-hidden="true"></i>
     </div>
-
-    <!-- Une carte par envoi : même affichage sur téléphone et sur ordinateur. -->
-    <div class="d-flex flex-column gap-2">
-        {% for cession in cessions %}
-        <div class="card shadow-sm border-0 {% if cession.est_annulee %}opacity-75{% endif %}">
-            <div class="card-body py-3">
-
-                <div class="d-flex justify-content-between align-items-start gap-2">
-                    <div>
-                        <div class="fw-bold fs-6 {% if cession.est_annulee %}text-decoration-line-through{% endif %}">
-                            {{ cession.produit.nom_affiche }} · {{ cession.quantite|floatformat:"-2" }} {{ cession.produit.unite }}
-                        </div>
-                        <div class="text-muted small">
-                            {{ cession.date_cession|date:"d/m/Y" }} · {{ cession.prix_cession|floatformat:"-2" }} F / {{ cession.produit.unite }}
-                        </div>
-                    </div>
-                    <div class="text-end">
-                        {% if cession.statut == 'transmise' %}
-                            <span class="badge bg-success">Transmis</span>
-                        {% elif cession.statut == 'echec' %}
-                            <span class="badge bg-danger">Non transmis</span>
-                        {% elif cession.statut == 'annulee' %}
-                            <span class="badge bg-secondary">Annulé</span>
-                        {% else %}
-                            <span class="badge bg-warning text-dark">En attente</span>
-                        {% endif %}
-                    </div>
-                </div>
-
-                {% if cession.statut == 'echec' and cession.derniere_erreur %}
-                <div class="alert alert-danger small py-2 px-3 mt-2 mb-0">
-                    {{ cession.derniere_erreur }}
-                </div>
-                {% endif %}
-
-                {% if cession.est_annulee %}
-                <div class="small text-muted mt-2">
-                    Annulé le {{ cession.annulee_le|date:"d/m/Y à H:i" }}.
-                    <a href="{% url 'cession_create' %}?depuis={{ cession.pk }}">Refaire cet envoi</a>
-                </div>
-                {% else %}
-                <div class="d-flex gap-2 mt-3">
-                    {% if cession.peut_etre_renvoyee %}
-                    <form method="post" action="{% url 'cession_renvoyer' cession.pk %}" class="flex-fill">
-                        {% csrf_token %}
-                        <button class="btn btn-primary w-100 py-2">
-                            <i class="bi bi-arrow-repeat me-1"></i> Renvoyer
-                        </button>
-                    </form>
-                    {% endif %}
-                    <form method="post" action="{% url 'cession_annuler' cession.pk %}" class="flex-fill"
-                          onsubmit="return confirm('Annuler cet envoi ? Chez DAMS Distribution, le lot sera retiré s\'il n\'a pas encore servi.');">
-                        {% csrf_token %}
-                        <button class="btn btn-outline-danger w-100 py-2">
-                            <i class="bi bi-x-circle me-1"></i> Annuler
-                        </button>
-                    </form>
-                </div>
-                {% endif %}
-
-            </div>
-        </div>
-        {% empty %}
-        <div class="text-center py-5">
-            <i class="bi bi-truck fs-1 text-muted"></i>
-            <p class="text-muted mt-2">Aucun envoi pour le moment.</p>
-        </div>
+    <nav aria-label="État" class="flex flex-wrap gap-1.5">
+        {% for valeur, libelle in etats %}
+        <a href="?etat={{ valeur }}{% if recherche %}&amp;q={{ recherche|urlencode }}{% endif %}"
+           class="ops-onglet {% if valeur == etat %}ops-onglet-actif{% endif %}" {% if valeur == etat %}aria-current="true"{% endif %}>{{ libelle }}</a>
         {% endfor %}
-    </div>
+    </nav>
+</form>
 
-</div>
+<p class="text-sm font-bold mb-2">{{ page.paginator.count }} envoi{{ page.paginator.count|pluralize }}</p>
+<ul class="flex flex-col gap-2.5">
+    {% for cession in page %}
+    <li class="ops-carte !py-3.5 {% if cession.est_annulee %}opacity-60{% endif %}">
+        <a href="{% url 'cession_detail' cession.pk %}" class="flex items-center gap-3">
+            <span class="flex-1 min-w-0">
+                <b class="block {% if cession.est_annulee %}line-through{% endif %}">{{ cession.produit.nom_affiche }}, {% quantite_unite cession.produit cession.quantite %}</b>
+                <span class="text-sm text-[#4a6372]">{{ cession.date_cession|date:"d/m/Y" }}{% if cession.peut_etre_renvoyee and cession.derniere_erreur %} · {{ cession.derniere_erreur }}{% endif %}</span><br>
+                {% include 'cessions/_statut.html' %}
+            </span>
+            <i class="fa-solid fa-chevron-right text-[#4a6372]" aria-hidden="true"></i>
+        </a>
+        {% if cession.peut_etre_renvoyee %}
+        <form method="post" action="{% url 'cession_renvoyer' cession.pk %}" class="mt-3">
+            {% csrf_token %}
+            <button type="submit" class="ops-bouton-principal w-full !min-h-11"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>Renvoyer</button>
+        </form>
+        {% endif %}
+    </li>
+    {% empty %}
+    <li class="ops-carte ops-aide">Aucun envoi ne correspond.</li>
+    {% endfor %}
+</ul>
+{% include 'interface/_pagination.html' with nom='envois' %}
+{% endif %}
 {% endblock %}

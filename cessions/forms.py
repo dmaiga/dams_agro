@@ -14,11 +14,12 @@ class CessionForm(forms.ModelForm):
     nouveau_produit = forms.CharField(
         required=False,
         max_length=150,
-        label="Ou nouveau produit",
+        label="Pas dans la liste ? Tapez un nouveau produit",
         widget=forms.TextInput(attrs={
             'class': 'form-control',
             'placeholder': 'ex. piment',
             'autocomplete': 'off',
+            'data-nouveau-produit': '',
         }),
     )
 
@@ -39,6 +40,13 @@ class CessionForm(forms.ModelForm):
             'prix_cession',
             'date_cession',
         ]
+
+        labels = {
+            'produit': 'Produit',
+            'quantite': 'Quantité',
+            'prix_cession': 'Prix de cession (F par unité, pour information)',
+            'date_cession': "Date d'envoi",
+        }
 
         widgets = {
 

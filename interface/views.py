@@ -1,11 +1,18 @@
-"""Accueil de l'interface téléphone, par rôle (maquettes de docs/design/maquette/, sans cultures ni stock)."""
+"""Interface téléphone : accueil par rôle, historique du responsable financier, mot de passe (maquettes de
+docs/design/maquette/, sans cultures ni stock)."""
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import PasswordChangeView
 from django.shortcuts import redirect, render
+from django.urls import reverse_lazy
 from django.utils import timezone
 
 from cessions.models import Cession
 from finance.models import Operation, ParametreFinancier
 from finance.services import totaux
+from finance.views import finance_requise
+from interface.services.historique import GENRES, evenements
+from interface.services.liste import paginer
 from rapports.models import RapportJournalier
 
 
@@ -32,3 +39,26 @@ def accueil(request):
             'rapport_du_jour': RapportJournalier.objects.filter(superviseur=user, date=aujourdhui).first(),
         })
     return redirect('operation_list')
+
+
+@finance_requise
+def historique(request):
+    """Historique du responsable financier : ventes, dépenses, corrections, annulations, envois."""
+    genre = request.GET.get('genre', GENRES[0][0])
+    if genre not in dict(GENRES):
+        genre = GENRES[0][0]
+    recherche = request.GET.get('q', '').strip()
+    page, parametres = paginer(request, evenements(genre, recherche))
+    return render(request, 'interface/historique.html', {
+        'page': page, 'parametres': parametres, 'genre': genre, 'genres': GENRES, 'recherche': recherche,
+    })
+
+
+class MotDePasseView(PasswordChangeView):
+    """Changer son mot de passe (menu « Plus », section Compte), pour tout compte connecté."""
+    template_name = 'interface/mot_de_passe.html'
+    success_url = reverse_lazy('accueil')
+
+    def form_valid(self, form):
+        messages.success(self.request, "Mot de passe changé.")
+        return super().form_valid(form)

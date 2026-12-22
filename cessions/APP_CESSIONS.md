@@ -84,20 +84,24 @@ Contrat de référence côté `dams` : `../dams/docs/api/API_CESSIONS.md`.
 
 ## Autorisation
 
-Réservé au responsable financier (`type_user='finance'`) : un superviseur reçoit `403` sur toutes les vues, même
-en tapant l'URL.
+Réservé au responsable financier : toutes les vues passent par `finance.views.finance_requise` (un superviseur
+reçoit `403`, même en tapant l'URL).
 
-## Interface web
+## Interface téléphone (lot 3.3)
 
-Une carte par envoi, identique sur téléphone et ordinateur : produit, quantité et unité, date, prix, statut,
-erreur en clair, boutons « Renvoyer » et « Annuler » (confirmation demandée).
+Gabarit `base_operations.html`, d'après les maquettes « Agro, responsable financier » (sans le stock).
 
 | URL | Vue | Rôle |
 |---|---|---|
-| `/cessions/` | `cession_list` | Liste des envois |
-| `/cessions/creer/` | `cession_create` | Nouvel envoi (`?depuis=<pk>` : reprend un envoi annulé) |
-| `/cessions/<pk>/renvoyer/` | `cession_renvoyer` | POST, envoi `locale` ou `echec` |
-| `/cessions/<pk>/annuler/` | `cession_annuler` | POST |
+| `/cessions/` | `cession_list` | Liste : recherche (`?q=`, produit, erreur), onglets Tous, En échec (et en attente), Partis, Annulés (`?etat=`), 20 par page ; « Renvoyer » sur la carte d'un envoi non parti |
+| `/cessions/creer/` | `cession_create` | Envoi sur un écran : produit (boutons) ou nouveau produit avec son unité, quantité, prix de cession (pour information), date. `?depuis=<pk>` reprend un envoi annulé, date comprise. Mène au détail |
+| `/cessions/<pk>/` | `cession_detail` | Valeurs, état, raison de l'échec ; Renvoyer, « Annuler puis renvoyer », Annuler ; « Refaire cet envoi » une fois annulé |
+| `/cessions/<pk>/renvoyer/` | `cession_renvoyer` | POST, envoi `locale` ou `echec` ; mène au détail |
+| `/cessions/<pk>/annuler/` | `cession_annuler` | POST ; avec `refaire`, rouvre l'envoi (`cession_create?depuis=`) une fois annulé |
+
+Quantités affichées avec leur unité, au pluriel à partir de 2 sauf « kg » (`ProduitAgricole.quantite_avec_unite`,
+balise `{% quantite_unite produit quantite %}`) : « 10 unités », « 16 kg ». Le choix « produit de la liste ou
+nouveau produit » est partagé avec la vente (`interface/static/interface/choix-produit.js`).
 
 ## API REST (lecture, consommée par `dams`)
 
@@ -113,7 +117,8 @@ Sans authentification aujourd'hui (à protéger : voir [docs/ROADMAP.md](../docs
 ## Tests
 
 `cessions/tests.py` : modèle, transmission, erreurs lisibles, annulation, vues (nouveau produit, renvoi,
-annulation, « refaire », accès refusé au superviseur), API.
+annulation, « refaire » date comprise, « annuler puis renvoyer », détail, onglets et recherche, liste vide, accès
+refusé au superviseur), API, noms et unités (minuscules, pluriel), migration 0004.
 
 ## Seed de démo
 

@@ -1,0 +1,17 @@
+{% extends "base_operations.html" %}
+
+{% block title %}Changer le mot de passe – DAMS Agro{% endblock %}
+{% block retour %}{% url 'accueil' as url_accueil %}{% include 'interface/_retour.html' with url=url_accueil %}{% endblock %}
+{% block eyebrow %}Compte{% endblock %}
+{% block page_title %}Changer le mot de passe{% endblock %}
+
+{% block content %}
+<form method="post" class="ops-carte ops-formulaire max-w-xl" novalidate>
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
+    {% include 'interface/_champ.html' with champ=form.old_password %}
+    {% include 'interface/_champ.html' with champ=form.new_password1 %}
+    {% include 'interface/_champ.html' with champ=form.new_password2 %}
+    <button type="submit" class="ops-bouton-principal w-full">Changer le mot de passe</button>
+</form>
+{% endblock %}

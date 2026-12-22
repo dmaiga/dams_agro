@@ -13,7 +13,7 @@
     {% csrf_token %}
     {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
 
-    <fieldset class="mb-4">
+    <fieldset class="mb-4" data-choix-produit>
         <legend class="ops-libelle">Produit</legend>
         {% if produits %}
         <div class="flex flex-wrap gap-1.5 mb-3">
@@ -50,5 +50,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{% static_v 'interface/choix-produit.js' %}" defer></script>
 <script src="{% static_v 'finance/vente.js' %}" defer></script>
 {% endblock %}

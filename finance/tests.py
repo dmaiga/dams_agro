@@ -63,7 +63,7 @@ class ModificationTests(_Base):
         self.assertFalse(vente.historique.exists())
 
     def test_depense_par_son_seul_montant(self):
-        self.client.post(reverse('expense_create'), {
+        self.client.post(reverse('depense_create'), {
             'categorie': self.fonctionnement.pk, 'label': 'Essence', 'amount': '2500', 'operation_date': '2026-12-20'})
 
         essence = Operation.objects.get()
@@ -73,13 +73,13 @@ class ModificationTests(_Base):
         self.assertIsNone(essence.quantity)
 
     def test_depense_avec_quantite_et_prix_calcule_le_montant(self):
-        self.client.post(reverse('expense_create'), {
+        self.client.post(reverse('depense_create'), {
             'categorie': self.fonctionnement.pk, 'label': 'Sacs', 'quantity': '4', 'unit_price': '500',
             'amount': '999', 'operation_date': '2026-12-20'})
         self.assertEqual(Operation.objects.get().amount, Decimal('2000'))
 
     def test_depense_sans_montant_refusee(self):
-        self.client.post(reverse('expense_create'), {
+        self.client.post(reverse('depense_create'), {
             'categorie': self.fonctionnement.pk, 'label': 'Essence', 'quantity': '2', 'operation_date': '2026-12-20'})
         self.assertFalse(Operation.objects.exists())
 
@@ -155,10 +155,11 @@ class AccesTests(_Base):
         self.client.force_login(superviseur)
 
         for url in (reverse('operation_list'), reverse('operation_detail', args=[vente.pk]),
-                    reverse('operation_update', args=[vente.pk]), reverse('expense_create'),
+                    reverse('operation_update', args=[vente.pk]), reverse('depense_create'),
                     reverse('product_list'), reverse('category_list'), reverse('vente_list'),
                     reverse('vente_create'), reverse('vente_detail', args=[vente.pk]),
-                    reverse('vente_update', args=[vente.pk])):
+                    reverse('vente_update', args=[vente.pk]), reverse('depense_list'),
+                    reverse('depense_detail', args=[vente.pk]), reverse('historique')):
             self.assertEqual(self.client.get(url).status_code, 403, url)
         for url in (reverse('operation_annuler', args=[vente.pk]), reverse('vente_annuler', args=[vente.pk])):
             self.assertEqual(self.client.post(url, {'motif': 'x'}).status_code, 403)
@@ -238,12 +239,90 @@ class VenteTests(_Base):
                              reverse('vente_update', args=[vente.pk]))
 
 
+class DepenseTests(_Base):
+    """Dépense sur un écran : catégorie de la production, libellé, montant (quantité et prix facultatifs)."""
+
+    def setUp(self):
+        super().setUp()
+        self.materiel = Categorie.objects.create(nom='Matériel', usage_type='both')
+
+    def _depense(self, **autres):
+        valeurs = dict(operation_type='depense', label='Essence', amount=Decimal('2000'), is_manual_amount=True,
+                       operation_date=date(2026, 12, 8), categorie=self.fonctionnement)
+        valeurs.update(autres)
+        return Operation.objects.create(**valeurs)
+
+    def test_categories_proposees_seulement_celles_des_depenses(self):
+        Categorie.objects.create(nom='Revenus', usage_type='revenu')
+        Categorie.objects.create(nom='Sachets', usage_type='stock')
+        form = self.client.get(reverse('depense_create')).context['form']
+        self.assertEqual(list(form.fields['categorie'].queryset), [self.fonctionnement, self.materiel])
+
+    def test_liste_filtres_et_total(self):
+        essence = self._depense()
+        pompe = self._depense(label='Pompe', amount=Decimal('50000'), categorie=self.materiel,
+                              operation_date=date(2026, 11, 3))
+        self._depense(label='Doublon', est_annulee=True)
+        _vente()
+        reponse = self.client.get(reverse('depense_list'))
+        self.assertEqual(reponse.context['page'].paginator.count, 3)
+        self.assertEqual(reponse.context['total'], Decimal('52000'))
+        reponse = self.client.get(reverse('depense_list'), {'categorie': self.materiel.pk})
+        self.assertEqual(list(reponse.context['page']), [pompe])
+        reponse = self.client.get(reverse('depense_list'), {'mois': '2026-12', 'q': 'essence'})
+        self.assertEqual(list(reponse.context['page']), [essence])
+
+    def test_correction_tracee_et_annulation(self):
+        depense = self._depense()
+        reponse = self.client.post(reverse('depense_update', args=[depense.pk]), {
+            'categorie': self.materiel.pk, 'label': 'Essence', 'amount': '2500', 'operation_date': '2026-12-08',
+            'motif': 'reçu retrouvé'})
+        self.assertRedirects(reponse, reverse('depense_detail', args=[depense.pk]))
+        depense.refresh_from_db()
+        self.assertEqual((depense.amount, depense.categorie), (Decimal('2500'), self.materiel))
+        self.assertEqual(depense.historique.get().apres, {'catégorie': 'Matériel', 'montant': '2500.00'})
+        self.client.post(reverse('depense_annuler', args=[depense.pk]), {'motif': 'en double'})
+        depense.refresh_from_db()
+        self.assertTrue(depense.est_annulee)
+        self.assertContains(self.client.get(reverse('depense_detail', args=[depense.pk])), 'en double')
+
+    def test_une_vente_n_est_pas_une_depense(self):
+        vente = _vente()
+        self.assertEqual(self.client.get(reverse('depense_detail', args=[vente.pk])).status_code, 404)
+
+    def test_anciennes_adresses_menent_aux_ecrans_des_depenses(self):
+        depense = self._depense()
+        self.assertRedirects(self.client.get(reverse('expense_create')), reverse('depense_create'))
+        self.assertRedirects(self.client.get(reverse('operation_detail', args=[depense.pk])),
+                             reverse('depense_detail', args=[depense.pk]))
+        self.assertRedirects(self.client.get(reverse('operation_update', args=[depense.pk])),
+                             reverse('depense_update', args=[depense.pk]))
+
+
+class CategoriesTests(_Base):
+
+    def test_ajout_d_une_categorie_de_depense(self):
+        reponse = self.client.post(reverse('category_list'), {'nom': '  semences '})
+        self.assertRedirects(reponse, reverse('category_list'))
+        semences = Categorie.objects.get(nom='Semences')
+        self.assertEqual(semences.usage_type, 'depense')
+        form = self.client.get(reverse('depense_create')).context['form']
+        self.assertIn(semences, form.fields['categorie'].queryset)
+
+    def test_nom_deja_pris_refuse(self):
+        reponse = self.client.post(reverse('category_list'), {'nom': 'FONCTIONNEMENT'})
+        self.assertContains(reponse, 'Cette catégorie existe déjà.')
+        self.assertEqual(Categorie.objects.count(), 1)
+
+
 class ListeDesVentesTests(_Base):
 
     def test_historique_lisible_sans_les_valeurs_inchangees(self):
         ligne = HistoriqueOperation(avant={'montant': '24765.00', 'type': 'revenu', 'prix unitaire': '195.00'},
                                     apres={'montant': '21000.00', 'type': 'revenu', 'prix unitaire': None})
         self.assertEqual(ligne.changements, [('montant', '24\u202f765', '21\u202f000'), ('prix unitaire', '195', '—')])
+        transport = HistoriqueOperation(avant={'type': 'revenu'}, apres={'type': 'depense'})
+        self.assertEqual(transport.changements, [('type', 'revenu', 'dépense')])
 
     def test_liste_vide(self):
         self.assertContains(self.client.get(reverse('vente_list')), 'Aucune vente')

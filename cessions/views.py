@@ -1,20 +1,24 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
+"""Envois à DAMS Distribution (interface téléphone, lot 3.3) : liste, envoi sur un écran, détail, renvoi, annulation
+puis « refaire ». Réservé au responsable financier. Un envoi faux ne se modifie pas : il s'annule puis se refait."""
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from cessions.forms import CessionForm
-from cessions.models import Cession
+from cessions.models import Cession, ProduitAgricole
 from cessions.services import annuler_cession, transmettre_cession
+from finance.views import finance_requise
+from interface.services.liste import paginer
 
-
-def _verifier_acces(request):
-    # Déclaration des cessions réservée au responsable financier — un
-    # technicien de terrain (superviseur) n'a pas à déclarer ce qui est
-    # cédé à DAMS Distribution. Même branche que engagements/finance.
-    if request.user.est_superviseur:
-        raise PermissionDenied
+# Onglets de la liste : valeur de `?etat=`, libellé, statuts. Le premier est celui par défaut.
+ETATS = (
+    ('tous', "Tous", None),
+    ('echec', "En échec", (Cession.STATUT_ECHEC, Cession.STATUT_LOCALE)),
+    ('partis', "Partis", (Cession.STATUT_TRANSMISE,)),
+    ('annules', "Annulés", (Cession.STATUT_ANNULEE,)),
+)
 
 
 def _message_transmission(request, cession, reussi, succes):
@@ -24,111 +28,86 @@ def _message_transmission(request, cession, reussi, succes):
         messages.warning(
             request,
             f"Envoi enregistré, mais non transmis à DAMS Distribution : "
-            f"{cession.derniere_erreur} Utilisez « Renvoyer » dans la liste."
+            f"{cession.derniere_erreur} Utilisez « Renvoyer »."
         )
 
 
-@login_required
+@finance_requise
 def cession_list(request):
-
-    _verifier_acces(request)
-
+    recherche = request.GET.get('q', '').strip()
+    etat = request.GET.get('etat', ETATS[0][0])
+    statuts = {cle: valeurs for cle, _, valeurs in ETATS}
+    if etat not in statuts:
+        etat = ETATS[0][0]
     cessions = Cession.objects.select_related('produit')
+    if statuts[etat]:
+        cessions = cessions.filter(statut__in=statuts[etat])
+    for mot in recherche.split():
+        cessions = cessions.filter(Q(produit__nom__icontains=mot) | Q(derniere_erreur__icontains=mot))
+    page, parametres = paginer(request, cessions)
+    return render(request, 'cessions/list.html', {
+        'page': page,
+        'parametres': parametres,
+        'recherche': recherche,
+        'etat': etat,
+        'etats': [(cle, libelle) for cle, libelle, _ in ETATS],
+        'a_des_envois': Cession.objects.exists(),
+    })
 
-    context = {
-        'cessions': cessions,
-    }
 
-    return render(
-        request,
-        'cessions/list.html',
-        context
-    )
-
-
-@login_required
+@finance_requise
 def cession_create(request):
-
-    _verifier_acces(request)
-
     if request.method == 'POST':
-
         form = CessionForm(request.POST)
-
         if form.is_valid():
-
             cession = form.save()
-
-            # La cession est déjà acquise localement à ce stade — la
-            # transmission est une étape supplémentaire dont l'échec ne
-            # doit jamais remettre en cause l'enregistrement local.
-            _message_transmission(
-                request, cession, transmettre_cession(cession),
-                "Envoi enregistré et transmis à DAMS Distribution."
-            )
-
-            return redirect('cession_list')
-
+            # L'envoi est acquis localement : l'échec de la transmission ne le remet jamais en cause.
+            _message_transmission(request, cession, transmettre_cession(cession),
+                                  "Envoi enregistré et transmis à DAMS Distribution.")
+            return redirect('cession_detail', pk=cession.pk)
     else:
-
-        # « Refaire » un envoi annulé : le formulaire reprend ses valeurs.
-        initial = {}
-        depuis = Cession.objects.filter(pk=request.GET.get('depuis') or 0).first() \
+        # « Refaire » un envoi annulé : le formulaire reprend ses valeurs, date comprise.
+        initial = {'date_cession': timezone.localdate()}
+        depuis = Cession.objects.filter(pk=request.GET.get('depuis')).first() \
             if (request.GET.get('depuis') or '').isdigit() else None
         if depuis is not None:
-            initial = {
-                'produit': depuis.produit_id,
-                'quantite': depuis.quantite,
-                'prix_cession': depuis.prix_cession,
-                'date_cession': depuis.date_cession,
-            }
-
+            initial.update({'produit': depuis.produit_id, 'quantite': depuis.quantite,
+                            'prix_cession': depuis.prix_cession, 'date_cession': depuis.date_cession})
         form = CessionForm(initial=initial)
-
-    context = {
+    return render(request, 'cessions/form.html', {
         'form': form,
-    }
-
-    return render(
-        request,
-        'cessions/form.html',
-        context
-    )
+        'produits': ProduitAgricole.objects.order_by('nom'),
+    })
 
 
-@login_required
+@finance_requise
+def cession_detail(request, pk):
+    return render(request, 'cessions/detail.html', {
+        'cession': get_object_or_404(Cession.objects.select_related('produit'), pk=pk),
+    })
+
+
+@finance_requise
 @require_POST
 def cession_renvoyer(request, pk):
-
-    _verifier_acces(request)
-
     cession = get_object_or_404(Cession, pk=pk)
-
     if not cession.peut_etre_renvoyee:
         messages.info(request, "Cet envoi n'est pas à renvoyer.")
-        return redirect('cession_list')
-
-    _message_transmission(
-        request, cession, transmettre_cession(cession),
-        "Envoi transmis à DAMS Distribution."
-    )
-
-    return redirect('cession_list')
+    else:
+        _message_transmission(request, cession, transmettre_cession(cession), "Envoi transmis à DAMS Distribution.")
+    return redirect('cession_detail', pk=cession.pk)
 
 
-@login_required
+@finance_requise
 @require_POST
 def cession_annuler(request, pk):
-
-    _verifier_acces(request)
-
     cession = get_object_or_404(Cession, pk=pk)
-
     annulee, message = annuler_cession(cession)
-
     if annulee:
         messages.success(request, message)
+        # « Annuler puis renvoyer » : on rouvre l'envoi avec ses valeurs, à corriger.
+        if request.POST.get('refaire'):
+            return redirect(f"{redirect('cession_create').url}?depuis={cession.pk}")
     else:
         messages.error(request, f"Envoi non annulé. {message}")
-
-    return redirect('cession_list')
+    return redirect('cession_detail', pk=cession.pk)

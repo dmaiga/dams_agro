@@ -1,0 +1,5 @@
+{# Pastille de l'état d'un envoi (`cession`) : Parti, En échec, En attente, Annulé. #}
+{% if cession.statut == 'transmise' %}<span class="ops-pastille ops-ok mt-1.5">Parti</span>
+{% elif cession.statut == 'echec' %}<span class="ops-pastille ops-attention mt-1.5">En échec</span>
+{% elif cession.statut == 'annulee' %}<span class="ops-pastille ops-neutre mt-1.5">Annulé</span>
+{% else %}<span class="ops-pastille ops-info mt-1.5">En attente</span>{% endif %}

@@ -1,0 +1,67 @@
+{% extends "base_operations.html" %}
+{% load humanize %}
+
+{% block title %}Dépenses – DAMS Agro{% endblock %}
+{% block page_title %}Dépenses{% endblock %}
+
+{% block content %}
+{% if not a_des_depenses %}
+<section class="ops-carte text-center">
+    <p class="ops-titre">Aucune dépense</p>
+    <p class="ops-aide mt-1">Les dépenses du champ apparaîtront ici.</p>
+    <a href="{% url 'depense_create' %}" class="ops-bouton-principal w-full mt-3">Nouvelle dépense</a>
+</section>
+{% else %}
+<a href="{% url 'depense_create' %}" class="ops-bouton-principal w-full mb-3"><i class="fa-solid fa-plus" aria-hidden="true"></i>Nouvelle dépense</a>
+
+<form method="get" class="flex flex-col gap-2.5 mb-3" role="search">
+    <div class="relative">
+        <label for="recherche" class="sr-only">Rechercher</label>
+        <input id="recherche" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher un libellé, une note" class="ops-champ !pl-11">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-[#4a6372]" aria-hidden="true"></i>
+    </div>
+    <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
+        <label for="mois" class="sr-only">Mois</label>
+        <select id="mois" name="mois" class="ops-champ" onchange="this.form.submit()">
+            <option value="">Tous les mois</option>
+            {% for m in mois_possibles %}
+            <option value="{{ m|date:'Y-m' }}" {% if mois and m.year == mois.year and m.month == mois.month %}selected{% endif %}>{{ m|date:'F Y'|capfirst }}</option>
+            {% endfor %}
+        </select>
+        <label for="categorie" class="sr-only">Catégorie</label>
+        <select id="categorie" name="categorie" class="ops-champ" onchange="this.form.submit()">
+            <option value="">Toutes catégories</option>
+            {% for c in categories %}
+            <option value="{{ c.pk }}" {% if categorie and c.pk == categorie.pk %}selected{% endif %}>{{ c.nom }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="ops-bouton-secondaire !px-4" aria-label="Rechercher"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+    </div>
+    {% if recherche or mois or categorie %}
+    <a href="{% url 'depense_list' %}" class="self-start ops-onglet"><i class="fa-solid fa-xmark" aria-hidden="true"></i>Retirer les filtres</a>
+    {% endif %}
+</form>
+
+<div class="flex justify-between items-baseline text-sm mb-2">
+    <b>{{ page.paginator.count }} dépense{{ page.paginator.count|pluralize }}</b>
+    <span>Total : <b>{{ total|floatformat:0|intcomma }} F</b></span>
+</div>
+<ul class="flex flex-col gap-2.5">
+    {% for depense in page %}
+    <li><a href="{% url 'depense_detail' depense.pk %}" class="ops-carte flex items-center gap-3 !py-3.5 {% if depense.est_annulee %}opacity-60{% endif %}">
+        <span class="flex-1 min-w-0">
+            <b class="block truncate {% if depense.est_annulee %}line-through{% endif %}">{{ depense.label }}</b>
+            <span class="text-sm text-[#4a6372]">{{ depense.operation_date|date:"d/m/Y" }} · {{ depense.amount|floatformat:0|intcomma }} F{% if depense.categorie %} · {{ depense.categorie.nom }}{% endif %}</span><br>
+            {% if depense.est_annulee %}<span class="ops-pastille ops-neutre mt-1.5">Annulée</span>
+            {% elif depense.nb_modifications %}<span class="ops-pastille ops-info mt-1.5">Corrigée</span>
+            {% else %}<span class="ops-pastille ops-ok mt-1.5">Enregistrée</span>{% endif %}
+        </span>
+        <i class="fa-solid fa-chevron-right text-[#4a6372]" aria-hidden="true"></i>
+    </a></li>
+    {% empty %}
+    <li class="ops-carte ops-aide">Aucune dépense ne correspond.</li>
+    {% endfor %}
+</ul>
+{% include 'interface/_pagination.html' with nom='dépenses' %}
+{% endif %}
+{% endblock %}

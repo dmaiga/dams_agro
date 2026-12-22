@@ -18,8 +18,9 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
   `actions`, `content`, `scripts`. Une page qui l'étend
   n'emploie aucune classe Bootstrap et n'affiche pas les messages elle-même.
 - **Menu** `services/menu.py` : une seule source, par `type_user`.
-  - Responsable financier (`finance`) : Accueil, Ventes, Dépenses, Envois ; « Plus » : Toutes les opérations
-    (ancien écran, jusqu'à l'historique du lot 3.3), Catégories.
+  - Responsable financier (`finance`) : Accueil, Ventes, Dépenses, Envois (pastille : envois en échec) ; « Plus » :
+    Argent (Catégories), Suivi (Historique). « Argent payé par la distribution » et la répartition entre agents
+    des maquettes sont hors périmètre (décisions du 21/12/2026).
   - Responsable technique (`superviseur`) : Accueil, Rapports, Agents.
   - Autre compte : pas de menu.
   Une entrée peut porter un `compteur` (pastille, repris sur « Plus »).
@@ -32,8 +33,10 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
   « hors ligne » (`/hors-ligne/`). Publiques, sans donnée. Seule la coque (`COQUE` : CSS, police, icônes, scripts) est
   en cache ; **jamais une page avec des données** (téléphones partagés). La version du cache est l'empreinte de la
   coque : un déploiement qui la change affiche « nouvelle version ». La déconnexion vide le cache (`pwa.js`).
+- **Compte** `interface/_compte.html` (menu latéral et « Plus », tous les rôles) : nom, « Changer le mot de passe »
+  (`MotDePasseView`, `/mot-de-passe/`, mène à l'accueil), « Se déconnecter ».
 - **Balises** `templatetags/interface.py` : `{% menu_operations as menu %}`, `{% static_v 'chemin' %}` (adresse
-  suivie d'une empreinte du contenu).
+  suivie d'une empreinte du contenu), `{% quantite_unite produit quantite %}` (« 10 unités »).
 - **Scripts** (`static/interface/`, repris de `dams`) : `pwa.js`, `envoi-en-cours.js` (« En cours… » sur tout
   formulaire POST, pas de double envoi), `voir-plus.js` (`data-voir-plus="10"` et `.js-item`).
 
@@ -43,6 +46,17 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
   Communs ajoutés : `services/liste.py` (`paginer`, 20 par page, liens qui gardent recherche et filtres) avec
   `interface/_pagination.html`, `interface/_champ.html` (un champ : libellé, aide, erreurs) et
   `interface/_retour.html`.
+- **Lot 3.2, ventes** (`finance/APP_FINANCE.md`).
+- **Lot 3.3, reste du financier** : dépenses et catégories (`finance/APP_FINANCE.md`), envois
+  (`cessions/APP_CESSIONS.md`), historique, mot de passe, menu « Plus ». Communs ajoutés :
+  `static/interface/choix-produit.js` (produit de la liste ou nouveau, pas les deux), `services/liste.mois_demande`.
+- **Historique** `views.historique` (`/historique/`, responsable financier ; `services/historique.py`) : ventes et
+  dépenses saisies, leurs corrections (ce qui a changé, avant → après, motif) et annulations, envois (en échec,
+  annulés), du plus récent au plus ancien ; onglets Tout, Ventes, Dépenses, Envois (`?genre=`), recherche, 20 par
+  page. Chaque ligne montre les valeurs de son moment : l'état d'origine se retrouve en remontant les « avant » de
+  l'historique. La reprise du produit des anciennes ventes et les opérations d'engagement n'y figurent pas.
+- Restent sur l'ancien gabarit, jusqu'à l'étape 4 : la liste de toutes les opérations (`/finance/`, hors menu ;
+  page d'un compte sans rôle), le stock et la répartition entre agents.
 
 ## Styles
 
@@ -61,4 +75,6 @@ Les icônes PWA sont pour l'instant celles de `dams`.
 ## Tests
 
 `interface/tests.py` : arrivée après connexion, accueil de chaque rôle (solde avec ajustement, envoi en échec, rapport
-du jour), menu par rôle, compte sans rôle, PWA publique, coque construite et versionnée.
+du jour), menu par rôle et « Plus » du financier, compte sans rôle, PWA publique, coque construite et versionnée,
+historique (contenu sans la reprise, valeurs de chaque moment, onglets, recherche, accès), changement du mot de
+passe.

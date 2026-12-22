@@ -109,25 +109,50 @@ def totaux(queryset):
 MOTIF_REPRISE = "Reprise des ventes saisies en texte libre : produit reconnu dans le libellé."
 
 
-def ventes(recherche='', mois=None):
-    """Ventes du champ, de la plus récente à la plus ancienne, annulées comprises (elles restent visibles).
+def operations_saisies(types):
+    """Opérations saisies au champ de ces types, de la plus récente à la plus ancienne, annulées comprises (elles
+    restent visibles). Les opérations créées par un engagement n'en sont pas. `nb_modifications` compte les
+    corrections (pas la reprise du produit)."""
+    return (Operation.objects.filter(operation_type__in=types, engagement_origine__isnull=True,
+                                     remboursement_origine__isnull=True)
+            .select_related('produit_vendu', 'categorie')
+            .annotate(nb_modifications=Count('historique', filter=Q(
+                historique__action=HistoriqueOperation.MODIFICATION) & ~Q(historique__motif=MOTIF_REPRISE)))
+            .order_by('-operation_date', '-created_at'))
 
-    Les revenus créés par un engagement (avances) ne sont pas des ventes. `recherche` porte sur le produit, le
-    libellé et le commentaire ; `mois` est une date du mois voulu. `nb_modifications` compte les corrections."""
-    resultat = (Operation.objects.filter(operation_type='revenu', engagement_origine__isnull=True,
-                                         remboursement_origine__isnull=True)
-                .select_related('produit_vendu')
-                .annotate(nb_modifications=Count('historique', filter=Q(
-                    historique__action=HistoriqueOperation.MODIFICATION) & ~Q(historique__motif=MOTIF_REPRISE)))
-                .order_by('-operation_date', '-created_at'))
+
+def _filtrer(operations, recherche, mois, champs):
     if mois:
-        resultat = resultat.filter(operation_date__year=mois.year, operation_date__month=mois.month)
+        operations = operations.filter(operation_date__year=mois.year, operation_date__month=mois.month)
     for mot in recherche.split():
-        resultat = resultat.filter(Q(produit_vendu__nom__icontains=mot) | Q(label__icontains=mot)
-                                   | Q(note__icontains=mot))
-    return resultat
+        condition = Q()
+        for champ in champs:
+            condition |= Q(**{f'{champ}__icontains': mot})
+        operations = operations.filter(condition)
+    return operations
+
+
+def ventes(recherche='', mois=None):
+    """Ventes du champ ; `recherche` porte sur le produit, le libellé et le commentaire, `mois` est une date du mois
+    voulu."""
+    return _filtrer(operations_saisies(('revenu',)), recherche, mois, ('produit_vendu__nom', 'label', 'note'))
+
+
+def depenses(recherche='', mois=None, categorie=None):
+    """Dépenses du champ (achats de stock compris, comptés en dépenses) ; `recherche` porte sur le libellé, la
+    catégorie et la note."""
+    resultat = _filtrer(operations_saisies(TYPES_DEPENSE), recherche, mois, ('label', 'categorie__nom', 'note'))
+    return resultat.filter(categorie=categorie) if categorie else resultat
+
+
+def _mois(operations):
+    return operations.order_by().dates('operation_date', 'month', order='DESC')
 
 
 def mois_des_ventes():
     """Mois où au moins une vente a été saisie, du plus récent au plus ancien (filtre de la liste)."""
-    return ventes().order_by().dates('operation_date', 'month', order='DESC')
+    return _mois(ventes())
+
+
+def mois_des_depenses():
+    return _mois(depenses())

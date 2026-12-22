@@ -3,19 +3,25 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from finance.forms import (
-    FORMULAIRES_PAR_TYPE, ExpenseForm, ProductionAgentForm, ProduitForm, StockForm,
+    FORMULAIRES_PAR_TYPE, USAGES_DEPENSE, CategorieForm, ProductionAgentForm, ProduitForm, StockForm,
 )
 from finance.models import Categorie, Operation, ProductionAgent, Produit
 from finance.services import annuler_operation, modifier_operation, totaux
 
 
-def _est_vente(operation):
-    """Vente saisie au champ : elle se lit et se corrige dans les écrans des ventes (views_ventes.py)."""
-    return operation.operation_type == 'revenu' and not operation.est_generee
+def _ecrans(operation):
+    """(détail, correction) de l'interface téléphone pour une opération saisie au champ : une vente
+    (views_ventes.py) ou une dépense (views_depenses.py). None pour une opération d'engagement."""
+    if operation.est_generee:
+        return None
+    if operation.operation_type == 'revenu':
+        return 'vente_detail', 'vente_update'
+    return 'depense_detail', 'depense_update'
 
 
 def finance_requise(vue):
@@ -33,18 +39,19 @@ def finance_requise(vue):
 
 @finance_requise
 def category_list(request):
-
-    categories = Categorie.objects.all()
-
-    context = {
-        'categories': categories
-    }
-
-    return render(
-        request,
-        'finance/categories/list.html',
-        context
-    )
+    """Catégories des dépenses (menu « Plus ») : celles proposées à la saisie d'une dépense, et l'ajout d'une
+    nouvelle. Les autres (revenus, stock) restent listées à part, jusqu'au tri de l'étape 4."""
+    form = CategorieForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        categorie = form.save()
+        messages.success(request, f"Catégorie « {categorie.nom} » ajoutée.")
+        return redirect('category_list')
+    categories = Categorie.objects.annotate(nb_operations=Count('operations')).order_by('nom')
+    return render(request, 'finance/categories/list.html', {
+        'form': form,
+        'proposees': [c for c in categories if c.usage_type in USAGES_DEPENSE],
+        'autres': [c for c in categories if c.usage_type not in USAGES_DEPENSE],
+    })
 
 
 @finance_requise
@@ -78,8 +85,8 @@ def operation_detail(request, pk):
         pk=pk
     )
 
-    if _est_vente(operation):
-        return redirect('vente_detail', pk=operation.pk)
+    if _ecrans(operation):
+        return redirect(_ecrans(operation)[0], pk=operation.pk)
 
     context = {
         'operation': operation,
@@ -137,7 +144,8 @@ def revenue_create(request):
 
 @finance_requise
 def expense_create(request):
-    return _saisir(request, ExpenseForm, 'finance/operations/expense_form.html')
+    """Ancienne saisie d'une dépense : elle se saisit désormais sur l'écran des dépenses."""
+    return redirect('depense_create')
 
 
 @finance_requise
@@ -151,8 +159,8 @@ def operation_update(request, pk):
 
     operation = get_object_or_404(Operation, pk=pk)
 
-    if _est_vente(operation):
-        return redirect('vente_update', pk=operation.pk)
+    if _ecrans(operation):
+        return redirect(_ecrans(operation)[1], pk=operation.pk)
 
     if operation.est_generee or operation.est_annulee:
         messages.error(

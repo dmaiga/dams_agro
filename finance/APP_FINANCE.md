@@ -45,8 +45,8 @@ modifie ni ne s'annule ici, et n'apparaît pas dans la liste web.
 
 Une ligne par modification ou annulation (le produit y est écrit par son `nom_affiche`) : `operation`, `action` (`modification`, `annulation`), `utilisateur`,
 `avant` et `apres` (JSON, seulement les champs changés, libellés en français, nombres à deux décimales),
-`motif`, `date_action`. `changements` : (champ, avant, après) lisibles pour l'écran (« 10 500 »), sans les valeurs
-inchangées que gardaient les lignes de la reprise de l'étape 2.
+`motif`, `date_action`. `changements` : (champ, avant, après) lisibles pour l'écran (« 10 500 », type « dépense »),
+sans les valeurs inchangées que gardaient les lignes de la reprise de l'étape 2.
 
 ### `Produit`, `ProductionAgent`
 
@@ -93,6 +93,29 @@ nouveau produit possible, pas d'unité affichée, pas de contrôle de stock.
   produit compris. Une vente reprise au montant seul (prix unitaire inconnu, n° 73) garde son montant tant
   qu'aucun prix n'est donné.
 - Les anciennes adresses d'une vente (`revenue_create`, `operation_detail`, `operation_update`) mènent à ces écrans.
+
+## Dépenses (interface téléphone, lot 3.3 ; `views_depenses.py`)
+
+Décision du 21/12/2026 : la dépense se saisit sur un écran (catégorie, libellé, montant, date, note), avec les
+catégories de la production.
+
+- **Liste** `depense_list` (`/finance/depenses/`) : `services.depenses()` (dépenses et achats de stock saisis au
+  champ, annulées comprises et barrées) ; recherche (`?q=`, libellé, catégorie, note), filtres par mois
+  (`?mois=`) et par catégorie (`?categorie=`), 20 par page, total du filtre. Pastilles : Enregistrée, Corrigée,
+  Annulée.
+- **Nouvelle dépense** `depense_create` : `ExpenseForm`. Catégorie en boutons, parmi celles de la production
+  (`forms.USAGES_DEPENSE` : `depense` et `both`). Quantité et prix unitaire repliés, facultatifs : donnés
+  ensemble, ils calculent le montant, alors non modifiable (`static/finance/depense.js`).
+- **Détail** `depense_detail`, **correction** `depense_update` (motif, historique), **annulation**
+  `depense_annuler`. Morceaux communs avec la vente : `_historique.html`, `_annuler.html`.
+- Les anciennes adresses d'une dépense (`expense_create`, `operation_detail`, `operation_update`) mènent à ces
+  écrans.
+
+## Catégories (`category_list`, `/finance/categories/`, menu « Plus »)
+
+Catégories proposées pour une dépense, avec leur nombre d'opérations, et ajout d'une nouvelle (`CategorieForm` :
+nom nettoyé avec une majuscule, refusé s'il existe déjà sans tenir compte des majuscules, usage `depense`). Les
+autres (revenus, stock) sont listées à part jusqu'au tri de l'étape 4.
 
 ## Reprise des ventes en texte libre (migrations 0014 et 0015)
 
@@ -144,4 +167,6 @@ agents).
 `finance/tests.py` : modification et historique, dépense au montant, annulation, totaux identiques web et API sans
 ajustement, contrat lu par `dams`, accès refusé au superviseur, migration des anciennes corrections ; ventes
 (produit de la liste ou nouveau, doublon de nom, champs obligatoires, correction du produit, prix inconnu, anciennes
-adresses), liste (avances exclues, statuts, total, recherche, mois), historique lisible, migration de reprise.
+adresses), liste (avances exclues, statuts, total, recherche, mois), historique lisible, migration de reprise ;
+dépenses (catégories proposées, filtres et total, correction et annulation, une vente n'en est pas une, anciennes
+adresses), catégories (ajout, nom déjà pris).

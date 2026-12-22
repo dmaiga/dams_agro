@@ -274,8 +274,8 @@ class CessionVuesTests(TestCase):
         reponse = self.client.post(
             reverse('cession_create'), self._donnees(produit='', nouveau_produit='  piment ', unite='sac'))
 
-        self.assertRedirects(reponse, reverse('cession_list'))
         piment = ProduitAgricole.objects.get(nom='piment')
+        self.assertRedirects(reponse, reverse('cession_detail', args=[Cession.objects.get().pk]))
         self.assertEqual(piment.unite, 'sac')
         self.assertEqual(Cession.objects.get().produit, piment)
 
@@ -317,6 +317,39 @@ class CessionVuesTests(TestCase):
 
         self.assertEqual(form.initial['quantite'], Decimal('12'))
         self.assertEqual(form.initial['produit'], self.produit.pk)
+        self.assertEqual(form.initial['date_cession'], date(2026, 8, 1))
+
+    def test_annuler_puis_renvoyer_rouvre_l_envoi(self):
+        cession = Cession.objects.create(
+            produit=self.produit, quantite=Decimal('12'), prix_cession=Decimal('90'), date_cession=date(2026, 8, 1),
+            statut=Cession.STATUT_ECHEC)
+        reponse = self.client.post(reverse('cession_annuler', args=[cession.pk]), {'refaire': '1'})
+        self.assertRedirects(reponse, f"{reverse('cession_create')}?depuis={cession.pk}")
+        cession.refresh_from_db()
+        self.assertEqual(cession.statut, Cession.STATUT_ANNULEE)
+
+    def test_renvoyer_et_annuler_menent_au_detail(self):
+        cession = Cession.objects.create(
+            produit=self.produit, quantite=Decimal('1'), prix_cession=Decimal('1'), date_cession=date(2026, 8, 1),
+            statut=Cession.STATUT_ECHEC)
+        self.assertRedirects(self.client.post(reverse('cession_renvoyer', args=[cession.pk])),
+                             reverse('cession_detail', args=[cession.pk]))
+        self.assertRedirects(self.client.post(reverse('cession_annuler', args=[cession.pk])),
+                             reverse('cession_detail', args=[cession.pk]))
+        self.assertContains(self.client.get(reverse('cession_detail', args=[cession.pk])), 'Refaire cet envoi')
+
+    def test_onglets_et_recherche(self):
+        parti = Cession.objects.create(produit=self.produit, quantite=1, prix_cession=1,
+                                       date_cession=date(2026, 8, 2), statut=Cession.STATUT_TRANSMISE)
+        echec = Cession.objects.create(produit=ProduitAgricole.objects.create(nom='gombo'), quantite=1,
+                                       prix_cession=1, date_cession=date(2026, 8, 1), statut=Cession.STATUT_ECHEC)
+        self.assertEqual(list(self.client.get(reverse('cession_list')).context['page']), [parti, echec])
+        self.assertEqual(list(self.client.get(reverse('cession_list'), {'etat': 'echec'}).context['page']), [echec])
+        self.assertEqual(list(self.client.get(reverse('cession_list'), {'etat': 'partis'}).context['page']), [parti])
+        self.assertEqual(list(self.client.get(reverse('cession_list'), {'q': 'gom'}).context['page']), [echec])
+
+    def test_liste_vide(self):
+        self.assertContains(self.client.get(reverse('cession_list')), 'Aucun envoi')
 
     def test_liste_affiche_l_erreur_en_clair(self):
         Cession.objects.create(
@@ -332,6 +365,7 @@ class CessionVuesTests(TestCase):
         self.client.force_login(superviseur)
 
         self.assertEqual(self.client.get(reverse('cession_list')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('cession_detail', args=[cession.pk])).status_code, 403)
         self.assertEqual(self.client.post(reverse('cession_annuler', args=[cession.pk])).status_code, 403)
         self.assertEqual(self.client.post(reverse('cession_renvoyer', args=[cession.pk])).status_code, 403)
 
@@ -343,6 +377,13 @@ class NomDuProduitTests(TestCase):
         produit = ProduitAgricole.objects.create(nom='  GOMBO   frais ')
         self.assertEqual((produit.nom, produit.nom_affiche, str(produit)), ('gombo frais', 'Gombo frais', 'Gombo frais'))
         self.assertEqual(produit.unite, 'unité')
+
+    def test_quantite_avec_son_unite(self):
+        glace = ProduitAgricole(nom='glace')
+        self.assertEqual((glace.quantite_avec_unite(Decimal('8')), glace.quantite_avec_unite(Decimal('1'))),
+                         ('8 unités', '1 unité'))
+        self.assertEqual(ProduitAgricole(nom='mais', unite='kg').quantite_avec_unite(Decimal('16.50')), '16,5 kg')
+        self.assertEqual(ProduitAgricole(nom='oignon', unite='sac').quantite_avec_unite(Decimal('3')), '3 sacs')
 
     def test_toutes_les_ecritures_donnent_le_meme_produit(self):
         gombo = produit_par_nom('Gombo')

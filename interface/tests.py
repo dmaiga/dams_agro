@@ -8,7 +8,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from cessions.models import Cession, ProduitAgricole
-from finance.models import Operation, ParametreFinancier
+from finance.models import HistoriqueOperation, Operation, ParametreFinancier
+from finance.services import MOTIF_REPRISE
 from interface.views_pwa import COQUE
 from rapports.models import RapportJournalier
 from users.models import User
@@ -80,3 +81,71 @@ class PWATests(TestCase):
     def test_la_coque_est_construite_et_versionnee(self):
         manquants = [chemin for chemin in COQUE if not finders.find(chemin)]
         self.assertEqual(manquants, [], "Lancer `npm run build` dans theme/ et versionner le résultat.")
+
+
+class HistoriqueTests(TestCase):
+    """Historique du responsable financier : ventes, dépenses, corrections, annulations, envois ; reprise exclue."""
+
+    def setUp(self):
+        self.finance = _user('70000001', 'finance', first_name='Mariam')
+        self.client.force_login(self.finance)
+        gombo = ProduitAgricole.objects.create(nom='gombo')
+        self.vente = Operation.objects.create(operation_type='revenu', label='Vente : Gombo', quantity=30,
+                                              unit_price=350, operation_date=date(2026, 12, 18), produit_vendu=gombo)
+        HistoriqueOperation.objects.create(operation=self.vente, action='modification', utilisateur=self.finance,
+                                           avant={'prix unitaire': '400.00'}, apres={'prix unitaire': '350.00'},
+                                           motif='erreur de prix', date_action=timezone.now())
+        HistoriqueOperation.objects.create(operation=self.vente, action='modification', avant={'produit': None},
+                                           apres={'produit': 'Gombo'}, motif=MOTIF_REPRISE,
+                                           date_action=timezone.now())
+        self.depense = Operation.objects.create(operation_type='depense', label='Essence', amount=Decimal('2000'),
+                                                is_manual_amount=True, operation_date=date(2026, 12, 18),
+                                                est_annulee=True)
+        HistoriqueOperation.objects.create(operation=self.depense, action='annulation', avant={'état': 'active'},
+                                           apres={'état': 'annulée'}, motif='en double', date_action=timezone.now())
+        Cession.objects.create(produit=gombo, quantite=100, prix_cession=350, date_cession=date(2026, 12, 17),
+                               statut=Cession.STATUT_ECHEC, derniere_erreur='DAMS Distribution est injoignable.')
+
+    def _titres(self, **params):
+        return sorted(e.titre for e in self.client.get(reverse('historique'), params).context['page'])
+
+    def test_tout_sans_la_reprise(self):
+        self.assertEqual(self._titres(), ['Dépense annulée', 'Dépense enregistrée', 'Envoi en échec',
+                                          'Vente corrigée', 'Vente enregistrée'])
+        reponse = self.client.get(reverse('historique'))
+        self.assertContains(reponse, 'Prix unitaire : 400 → 350')
+        self.assertContains(reponse, 'Gombo, 30 × 350 F')
+
+    def test_chaque_ligne_garde_les_valeurs_de_son_moment(self):
+        lignes = {e.titre: e for e in self.client.get(reverse('historique')).context['page']}
+        self.assertEqual(lignes['Vente enregistrée'].detail, 'Gombo, 30 × 400 F, 10\u202f500 F')
+        self.assertEqual(lignes['Vente corrigée'].detail, 'Gombo, 30 × 350 F, 10\u202f500 F')
+        self.assertEqual(lignes['Envoi en échec'].detail, 'Gombo, 100 unités')
+
+    def test_onglets_et_recherche(self):
+        self.assertEqual(self._titres(genre='envoi'), ['Envoi en échec'])
+        self.assertEqual(self._titres(genre='vente'), ['Vente corrigée', 'Vente enregistrée'])
+        self.assertEqual(self._titres(q='double'), ['Dépense annulée'])
+
+    def test_reserve_au_responsable_financier(self):
+        self.client.force_login(_user('70000002', 'superviseur'))
+        self.assertEqual(self.client.get(reverse('historique')).status_code, 403)
+
+
+class CompteEtMenuTests(TestCase):
+
+    def test_changer_son_mot_de_passe(self):
+        compte = _user('70000002', 'superviseur')
+        self.client.force_login(compte)
+        reponse = self.client.post(reverse('mot_de_passe'), {
+            'old_password': 'x', 'new_password1': 'Champ-2026-solide', 'new_password2': 'Champ-2026-solide'})
+        self.assertRedirects(reponse, reverse('accueil'))
+        compte.refresh_from_db()
+        self.assertTrue(compte.check_password('Champ-2026-solide'))
+
+    def test_menu_plus_du_financier(self):
+        self.client.force_login(_user('70000001', 'finance'))
+        menu = self.client.get(reverse('accueil')).context['menu']
+        plus = {titre: [e['entree'].libelle for e in entrees] for titre, entrees in menu['plus']}
+        self.assertEqual(plus, {'Argent': ['Catégories'], 'Suivi': ['Historique']})
+        self.assertContains(self.client.get(reverse('accueil')), 'Changer le mot de passe')

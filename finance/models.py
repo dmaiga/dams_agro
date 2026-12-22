@@ -233,6 +233,9 @@ class HistoriqueOperation(models.Model):
     MODIFICATION = 'modification'
     ANNULATION = 'annulation'
 
+    # Type d'opération tel qu'il s'affiche dans un changement (« revenu → dépense »).
+    TYPES_LISIBLES = {'revenu': 'revenu', 'depense': 'dépense', 'stock': 'achat de stock'}
+
     ACTION_CHOICES = (
         (MODIFICATION, 'Modification'),
         (ANNULATION, 'Annulation'),
@@ -280,7 +283,7 @@ class HistoriqueOperation(models.Model):
         return f"{self.get_action_display()} — {self.operation}"
 
     @staticmethod
-    def _lisible(valeur):
+    def valeur_lisible(valeur):
         """« 10500.00 » devient « 10 500 », « 2.50 » devient « 2,5 » ; un texte reste tel quel ; rien : « — »."""
         if valeur in (None, ''):
             return '—'
@@ -297,7 +300,12 @@ class HistoriqueOperation(models.Model):
     def changements(self):
         """(champ, avant, après) lisibles, seulement pour ce qui a changé (les anciennes lignes gardaient tout)."""
         cles = list(self.avant) + [c for c in self.apres if c not in self.avant]
-        return [(cle, self._lisible(self.avant.get(cle)), self._lisible(self.apres.get(cle)))
+        def lisible(cle, valeur):
+            if cle == 'type' and valeur in self.TYPES_LISIBLES:
+                return self.TYPES_LISIBLES[valeur]
+            return self.valeur_lisible(valeur)
+
+        return [(cle, lisible(cle, self.avant.get(cle)), lisible(cle, self.apres.get(cle)))
                 for cle in cles if self.avant.get(cle) != self.apres.get(cle)]
 
 

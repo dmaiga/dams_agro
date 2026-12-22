@@ -6,6 +6,9 @@ from django.db.models import Q
 from cessions.services import produit_par_nom
 from users.models import Agent
 
+# Catégories proposées pour une dépense : celles de la production (décision du 21/12/2026).
+USAGES_DEPENSE = ('depense', 'both')
+
 class BaseOperationForm(forms.ModelForm):
     """
     Champs communs d'une opération. Le même formulaire sert à la saisie et à
@@ -141,7 +144,8 @@ class VenteForm(BaseOperationForm):
         required=False,
         max_length=150,
         label="Ou nouveau produit",
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ex. piment', 'autocomplete': 'off'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ex. piment', 'autocomplete': 'off',
+                                      'data-nouveau-produit': ''}),
     )
 
     class Meta(BaseOperationForm.Meta):
@@ -212,17 +216,29 @@ class ExpenseForm(BaseOperationForm):
 
     class Meta(BaseOperationForm.Meta):
         fields = BaseOperationForm.Meta.fields + ['amount']
+        labels = {
+            **BaseOperationForm.Meta.labels,
+            'amount': 'Montant (F)',
+            'quantity': 'Quantité (facultatif)',
+            'unit_price': 'Prix unitaire (F, facultatif)',
+            'operation_date': 'Date de la dépense',
+            'note': 'Note (facultatif)',
+        }
+        widgets = {
+            **BaseOperationForm.Meta.widgets,
+            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01',
+                                               'inputmode': 'decimal'}),
+            'note': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+        }
 
     def __init__(self, *args, **kwargs):
 
         super().__init__(*args, **kwargs)
 
-        self.fields['categorie'].queryset = Categorie.objects.filter(
-            Q(usage_type='depense')
-            |
-            Q(usage_type='both')
-        )
+        # Catégories de la production utilisables pour une dépense (décision du 21/12/2026).
+        self.fields['categorie'].queryset = Categorie.objects.filter(usage_type__in=USAGES_DEPENSE).order_by('nom')
         self.fields['amount'].required = False
+        self.fields['operation_date'].required = True
 
     def clean(self):
 
@@ -293,6 +309,28 @@ class StockForm(BaseOperationForm):
             )
 
         return instance
+
+
+class CategorieForm(forms.ModelForm):
+    """Nouvelle catégorie de dépense (menu « Plus », Catégories). Un nom déjà pris, majuscules ignorées, est
+    refusé."""
+
+    class Meta:
+        model = Categorie
+        fields = ['nom']
+        labels = {'nom': 'Nom de la nouvelle catégorie'}
+        widgets = {'nom': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off',
+                                                 'placeholder': 'ex. Semences'})}
+
+    def clean_nom(self):
+        nom = ' '.join(self.cleaned_data['nom'].split())
+        if Categorie.objects.filter(nom__iexact=nom).exists():
+            raise forms.ValidationError("Cette catégorie existe déjà.")
+        return nom[:1].upper() + nom[1:]
+
+    def save(self, commit=True):
+        self.instance.usage_type = 'depense'
+        return super().save(commit=commit)
 
 
 FORMULAIRES_PAR_TYPE = {

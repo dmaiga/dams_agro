@@ -1,108 +1,50 @@
-{% extends 'base.html' %}
+{% extends "base_operations.html" %}
+{% load interface %}
+{# Envoi à DAMS Distribution sur un seul écran : produit, quantité, prix de cession (pour information), date. #}
+{# Ce n'est ni une vente ni une dette (décision du 18/12/2026) : la distribution ne paie que le transport.     #}
+
+{% block title %}Nouvel envoi – DAMS Agro{% endblock %}
+{% block retour %}{% url 'cession_list' as url_liste %}{% include 'interface/_retour.html' with url=url_liste %}{% endblock %}
+{% block eyebrow %}Envois{% endblock %}
+{% block page_title %}Envoi à la distribution{% endblock %}
 
 {% block content %}
-<div class="container-fluid p-0" style="max-width: 650px;">
+<form method="post" class="ops-carte max-w-xl" novalidate>
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
 
-    <!-- Bouton Retour -->
-    <div class="mb-3">
-        <a href="{% url 'cession_list' %}" class="btn btn-link text-decoration-none p-0 text-secondary small">
-            <i class="bi bi-arrow-left me-1"></i> Retour
-        </a>
-    </div>
-
-    <!-- Titre de la page -->
-    <div class="mb-4">
-        <h2 class="fw-bold text-dark mb-1">Nouvel envoi à DAMS Distribution</h2>
-    </div>
-
-    <form method="post" novalidate>
-        {% csrf_token %}
-
-        {% if form.non_field_errors %}
-        <div class="alert alert-danger py-2 px-3 small rounded-3 mb-3">
-            {{ form.non_field_errors }}
+    <fieldset class="mb-4" data-choix-produit>
+        <legend class="ops-libelle">Produit</legend>
+        {% if produits %}
+        <div class="flex flex-wrap gap-1.5 mb-3">
+            {% for produit in produits %}
+            <label>
+                <input type="radio" name="{{ form.produit.html_name }}" value="{{ produit.pk }}" class="peer sr-only" data-produit
+                       {% if form.produit.value|stringformat:"s" == produit.pk|stringformat:"s" %}checked{% endif %}>
+                <span class="ops-onglet cursor-pointer peer-checked:bg-[#005a7d] peer-checked:border-[#005a7d] peer-checked:text-white
+                             peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0075a1]">{{ produit.nom_affiche }} <span class="font-normal opacity-80">({{ produit.unite }})</span></span>
+            </label>
+            {% endfor %}
         </div>
         {% endif %}
-
-        <!-- Produit : de la liste, ou nouveau (nouvelle récolte) -->
-        <div class="mb-2">
-            <label class="form-label small fw-bold text-secondary mb-1" for="{{ form.produit.id_for_label }}">Produit</label>
-            {{ form.produit }}
-            {% if form.produit.errors %}
-            <div class="text-danger small mt-1">{{ form.produit.errors }}</div>
-            {% endif %}
+        {% if form.produit.errors %}<ul class="errorlist mb-2">{% for e in form.produit.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        <label for="{{ form.nouveau_produit.id_for_label }}" class="ops-aide block mb-1">{% if produits %}{{ form.nouveau_produit.label }}{% else %}Nom du produit{% endif %}</label>
+        {{ form.nouveau_produit }}
+        {% if form.nouveau_produit.errors %}<ul class="errorlist">{% for e in form.nouveau_produit.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        <div class="mt-3" data-si-nouveau>
+            {% include 'interface/_champ.html' with champ=form.unite %}
         </div>
+    </fieldset>
 
-        <div class="row g-2 mb-3">
-            <div class="col-7">
-                <label class="form-label small text-secondary mb-1" for="{{ form.nouveau_produit.id_for_label }}">Pas dans la liste ? Nouveau produit</label>
-                {{ form.nouveau_produit }}
-            </div>
-            <div class="col-5">
-                <label class="form-label small text-secondary mb-1" for="{{ form.unite.id_for_label }}">Son unité</label>
-                {{ form.unite }}
-            </div>
-            <div class="col-12 text-muted small">
-                Il sera ajouté à la liste. DAMS Distribution le reconnaît ou le crée à la réception.
-            </div>
-        </div>
+    {% include 'interface/_champ.html' with champ=form.quantite %}
+    {% include 'interface/_champ.html' with champ=form.prix_cession %}
+    <p class="ops-carte !bg-[#eaf3f6] !border-0 !py-3 -mt-2 mb-4 text-[15px]">Ce prix est seulement indicatif. Ce n'est ni une vente, ni une dette : la distribution ne paie que le transport.</p>
+    {% include 'interface/_champ.html' with champ=form.date_cession %}
 
-        <!-- Quantité et Prix de cession -->
-        <div class="row g-3 mb-3">
-            <div class="col-12 col-sm-6">
-                <label class="form-label small fw-bold text-secondary mb-1">Quantité</label>
-                {{ form.quantite }}
-                {% if form.quantite.errors %}
-                <div class="text-danger small mt-1">{{ form.quantite.errors }}</div>
-                {% endif %}
-            </div>
-            <div class="col-12 col-sm-6">
-                <label class="form-label small fw-bold text-secondary mb-1">Prix (à l'unité)</label>
-                {{ form.prix_cession }}
-                {% if form.prix_cession.errors %}
-                <div class="text-danger small mt-1">{{ form.prix_cession.errors }}</div>
-                {% endif %}
-            </div>
-        </div>
+    <button type="submit" class="ops-bouton-principal w-full"><i class="fa-solid fa-truck" aria-hidden="true"></i>Envoyer à la distribution</button>
+</form>
+{% endblock %}
 
-        <!-- Date -->
-        <div class="mb-4">
-            <label class="form-label small fw-bold text-secondary mb-1">Date</label>
-            {{ form.date_cession }}
-            {% if form.date_cession.errors %}
-            <div class="text-danger small mt-1">{{ form.date_cession.errors }}</div>
-            {% endif %}
-        </div>
-
-        <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-sm rounded-3 text-white">
-            <i class="bi bi-check-circle me-1"></i> Enregistrer l'envoi
-        </button>
-    </form>
-
-</div>
-
-<style>
-    form select, form input, form textarea {
-        display: block;
-        width: 100%;
-        padding: 0.45rem 0.75rem;
-        font-size: 0.95rem;
-        font-weight: 400;
-        line-height: 1.5;
-        color: #212529;
-        background-color: #fff;
-        background-clip: padding-box;
-        border: 1px solid #dee2e6;
-        appearance: none;
-        border-radius: 0.375rem;
-        transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
-    }
-    form select:focus, form input:focus, form textarea:focus {
-        color: #212529;
-        background-color: #fff;
-        border-color: #0d6efd;
-        outline: 0;
-        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
-    }
-</style>
+{% block scripts %}
+<script src="{% static_v 'interface/choix-produit.js' %}" defer></script>
 {% endblock %}

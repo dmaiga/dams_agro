@@ -1,6 +1,6 @@
 from django.urls import path
 from finance.views import *
-from finance import views_ventes
+from finance import views_depenses, views_ventes
 
 
 
@@ -14,6 +14,13 @@ urlpatterns = [
     path('ventes/<int:pk>/', views_ventes.vente_detail, name='vente_detail'),
     path('ventes/<int:pk>/corriger/', views_ventes.vente_update, name='vente_update'),
     path('ventes/<int:pk>/annuler/', views_ventes.vente_annuler, name='vente_annuler'),
+
+    # Dépenses (interface téléphone, lot 3.3)
+    path('depenses/', views_depenses.depense_list, name='depense_list'),
+    path('depenses/nouvelle/', views_depenses.depense_create, name='depense_create'),
+    path('depenses/<int:pk>/', views_depenses.depense_detail, name='depense_detail'),
+    path('depenses/<int:pk>/corriger/', views_depenses.depense_update, name='depense_update'),
+    path('depenses/<int:pk>/annuler/', views_depenses.depense_annuler, name='depense_annuler'),
 
     path(
         'operations/create/',
