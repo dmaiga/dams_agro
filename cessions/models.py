@@ -12,25 +12,27 @@ class ProduitAgricole(models.Model):
     """
 
     UNITE_CHOICES = (
+        ('unité', 'unité'),
         ('kg', 'kg'),
         ('sac', 'sac'),
         ('caisse', 'caisse'),
         ('botte', 'botte'),
-        ('unité', 'unité'),
     )
 
+    # Toujours en minuscules, espaces nettoyés (`save`) : « Gombo », « GOMBO » et « gombo » sont le même produit.
+    # À l'écran : `nom_affiche`.
     nom = models.CharField(
         max_length=150,
         unique=True
     )
 
-    # Unité dans laquelle le produit est compté et envoyé. Transmise à DAMS
-    # Distribution, qui s'en sert seulement pour créer le produit la première
-    # fois qu'il le reçoit.
+    # Unité dans laquelle le produit est compté et envoyé (« unité » par défaut : 8 unités de glace, 7 de
+    # concombre). Transmise à DAMS Distribution, qui s'en sert seulement pour créer le produit la première fois
+    # qu'il le reçoit.
     unite = models.CharField(
         max_length=20,
         choices=UNITE_CHOICES,
-        default='kg'
+        default='unité'
     )
 
     note = models.TextField(
@@ -46,8 +48,22 @@ class ProduitAgricole(models.Model):
         verbose_name_plural = 'Produits agricoles'
         ordering = ['nom']
 
+    @staticmethod
+    def normaliser_nom(nom):
+        """Forme enregistrée d'un nom de produit : minuscules, espaces nettoyés."""
+        return ' '.join((nom or '').split()).lower()
+
+    def save(self, *args, **kwargs):
+        self.nom = self.normaliser_nom(self.nom)
+        super().save(*args, **kwargs)
+
+    @property
+    def nom_affiche(self):
+        """Nom à l'écran, le même quelle que soit la saisie : « Gombo »."""
+        return self.nom[:1].upper() + self.nom[1:]
+
     def __str__(self):
-        return self.nom
+        return self.nom_affiche
 
 
 class Cession(models.Model):

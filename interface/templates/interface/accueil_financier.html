@@ -22,7 +22,7 @@
             <div class="flex items-start justify-between gap-2">
                 <b>Envoi en échec</b><span class="ops-pastille ops-attention">En échec</span>
             </div>
-            <p class="text-[15px] mt-1">{{ envoi.produit.nom }}, {{ envoi.quantite|floatformat:"-2" }} : {{ envoi.derniere_erreur|default:"non transmis." }}</p>
+            <p class="text-[15px] mt-1">{{ envoi.produit.nom_affiche }}, {{ envoi.quantite|floatformat:"-2" }} : {{ envoi.derniere_erreur|default:"non transmis." }}</p>
             <a href="{% url 'cession_list' %}" class="ops-bouton-secondaire w-full mt-3">Voir et renvoyer</a>
         </li>
         {% empty %}
@@ -34,7 +34,7 @@
 <section>
     <h2 class="ops-titre mb-2">Actions rapides</h2>
     <div class="grid grid-cols-3 gap-2">
-        <a href="{% url 'revenue_create' %}" class="ops-bouton-principal flex-col !px-2"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>Vente</a>
+        <a href="{% url 'vente_create' %}" class="ops-bouton-principal flex-col !px-2"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>Vente</a>
         <a href="{% url 'expense_create' %}" class="ops-bouton-secondaire flex-col !px-2"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i>Dépense</a>
         <a href="{% url 'cession_create' %}" class="ops-bouton-secondaire flex-col !px-2"><i class="fa-solid fa-truck" aria-hidden="true"></i>Envoi</a>
     </div>

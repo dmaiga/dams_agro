@@ -114,6 +114,15 @@ class Operation(models.Model):
         max_length=255
     )
 
+    # Produit vendu (vente seulement) : liste unique des produits du champ, la même que pour les envois.
+    produit_vendu = models.ForeignKey(
+        'cessions.ProduitAgricole',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='ventes'
+    )
+
     quantity = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -269,6 +278,27 @@ class HistoriqueOperation(models.Model):
 
     def __str__(self):
         return f"{self.get_action_display()} — {self.operation}"
+
+    @staticmethod
+    def _lisible(valeur):
+        """« 10500.00 » devient « 10 500 », « 2.50 » devient « 2,5 » ; un texte reste tel quel ; rien : « — »."""
+        if valeur in (None, ''):
+            return '—'
+        try:
+            nombre = Decimal(str(valeur))
+        except ArithmeticError:
+            return str(valeur)
+        if not nombre.is_finite():
+            return str(valeur)
+        texte = f"{nombre:,.2f}".rstrip('0').rstrip('.')
+        return texte.replace(',', '\u202f').replace('.', ',')
+
+    @property
+    def changements(self):
+        """(champ, avant, après) lisibles, seulement pour ce qui a changé (les anciennes lignes gardaient tout)."""
+        cles = list(self.avant) + [c for c in self.apres if c not in self.avant]
+        return [(cle, self._lisible(self.avant.get(cle)), self._lisible(self.apres.get(cle)))
+                for cle in cles if self.avant.get(cle) != self.apres.get(cle)]
 
 
 class Produit(models.Model):

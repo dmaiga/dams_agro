@@ -1,6 +1,7 @@
 from django import forms
 
 from cessions.models import Cession, ProduitAgricole
+from cessions.services import produit_par_nom
 
 
 class CessionForm(forms.ModelForm):
@@ -24,7 +25,7 @@ class CessionForm(forms.ModelForm):
     unite = forms.ChoiceField(
         required=False,
         choices=ProduitAgricole.UNITE_CHOICES,
-        initial='kg',
+        initial='unité',
         label="Unité du nouveau produit",
         widget=forms.Select(attrs={'class': 'form-select'}),
     )
@@ -76,7 +77,7 @@ class CessionForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['produit'].required = False
         self.fields['produit'].empty_label = 'Choisir un produit'
-        self.fields['produit'].label_from_instance = lambda p: f"{p.nom} ({p.unite})"
+        self.fields['produit'].label_from_instance = lambda p: f"{p.nom_affiche} ({p.unite})"
 
     def clean_quantite(self):
         quantite = self.cleaned_data.get('quantite')
@@ -112,9 +113,5 @@ class CessionForm(forms.ModelForm):
     def save(self, commit=True):
         nom = self.cleaned_data.get('nouveau_produit')
         if nom:
-            existant = ProduitAgricole.objects.filter(nom__iexact=nom).first()
-            self.instance.produit = existant or ProduitAgricole.objects.create(
-                nom=nom[:1].upper() + nom[1:],
-                unite=self.cleaned_data.get('unite') or 'kg',
-            )
+            self.instance.produit = produit_par_nom(nom, self.cleaned_data.get('unite') or 'unité')
         return super().save(commit=commit)

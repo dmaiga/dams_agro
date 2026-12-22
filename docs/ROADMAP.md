@@ -7,7 +7,7 @@ Constats et détails : [audit du 18/12/2026](audits/AUDIT_2026-12-18.md). Décis
 Ordre de traitement : chaque étape se termine (code, tests, documentation des deux dépôts) avant la suivante. Une case « décision » se tranche avec le propriétaire avant de coder.
 
 ## En cours
-Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 : lots 3.0 (socle PWA) et 3.1 (responsable technique, 22/12/2026) faits. Prochain : lot 3.2, ventes.
+Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 : lots 3.0 (socle PWA), 3.1 (responsable technique) et 3.2 (ventes) faits le 21 et le 22/12/2026. Prochain : lot 3.3, reste du financier. Base locale migrée le 22/12/2026 (`finance` 0011 à 0015, `cessions` 0003 et 0004 ; sauvegarde `db_avant_migration_2026-12-22.sqlite3`) : 178 opérations, ventes 1 027 100, dépenses 1 133 200, 65 ventes reliées à 7 produits ; la même suite reste à appliquer à la base de production.
 
 ## Étape 1 — Cession informative (relie les deux applications)
 - [x] `dams` : lots de « Champ DAMS » (société du groupe) hors dettes, lots à payer, factures attendues et signaux ; paiement refusé ; prix gardé pour la marge
@@ -37,7 +37,7 @@ Sans la partie cultures, sans unité affichée, sans stock ni répartition entre
 - [x] Argent payé par la distribution pour le champ : catégorie de dépense « Engagé pour CHAMP » dans `dams`, sans remboursement (engagements inchangés)
 - [x] 3.0 Socle PWA (2,5 j) : Tailwind + DaisyUI construits comme dans `dams` (thème Antarès), gabarit téléphone avec barre du bas par rôle et menu « Plus », messages, manifeste, service worker limité à la coque, page hors ligne
 - [x] 3.1 Responsable technique (2 j) : accueil « À faire » (rapport du jour), agents (liste, ajout, modification), rapport du jour, liste et détail des rapports ; pages réservées au responsable technique, tests de `rapports` et des agents
-- [ ] 3.2 Ventes (2,5 j) : liste de produits unique (`ProduitAgricole`, remplie à partir des ventes existantes, nouveau produit possible), vente sur un écran (produit, prix unitaire, quantité, commentaire), liste des ventes, correction (modification avec historique), reprise des 70 ventes en texte libre
+- [x] 3.2 Ventes (2,5 j) : liste de produits unique (`ProduitAgricole`, remplie à partir des ventes existantes, nouveau produit possible), vente sur un écran (produit, prix unitaire, quantité, commentaire), liste des ventes, correction (modification avec historique), reprise des 70 ventes en texte libre (65 après l'étape 2, toutes reliées à un produit) ; produits en « unité » et noms en minuscules (décision du 22/12/2026)
 - [ ] 3.3 Reste du financier (3 j) : dépense sur un écran avec les catégories de la production, envois (reprise de l'étape 1), historique, accueil (solde avec l'ajustement, « À faire »), menu « Plus »
 
 ## Étape 4 — Élaguer

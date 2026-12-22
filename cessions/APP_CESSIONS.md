@@ -16,17 +16,22 @@ Dans les gabarits, on parle d'« envoi » : le mot « cession » reste dans le c
 
 ### `ProduitAgricole`
 
-Liste des produits du champ qu'on peut envoyer. Sans lien avec `finance.Produit` ni avec `cultures`.
+Liste unique des produits du champ : ceux qu'on envoie et ceux qu'on vend (`finance.Operation.produit_vendu`,
+lot 3.2). Sans lien avec `finance.Produit` ni avec `cultures`.
 
 | Champ | Type | Notes |
 |---|---|---|
-| `nom` | CharField(150) | unique |
-| `unite` | CharField(20) | `kg` (défaut), `sac`, `caisse`, `botte`, `unité` |
+| `nom` | CharField(150) | unique ; **en minuscules**, espaces nettoyés (`save`, `normaliser_nom`) ; à l'écran `nom_affiche` (« Gombo ») |
+| `unite` | CharField(20) | `unité` (défaut), `kg`, `sac`, `caisse`, `botte` |
 | `note` | TextField | blank |
 | `created_at` | DateTimeField | auto |
 
-Un produit se crée dans l'admin ou directement depuis le formulaire d'envoi (« Pas dans la liste ? Nouveau
-produit », avec son unité ; un nom déjà connu, majuscules ignorées, réutilise le produit existant).
+Un produit se crée dans l'admin, depuis le formulaire d'envoi (« Pas dans la liste ? Nouveau produit », avec son
+unité) ou depuis la vente (unité `unité`, la vente n'affiche pas d'unité). « Gombo », « GOMBO » et « gombo » sont le
+même produit : `services.produit_par_nom` reprend le produit existant (décision du 22/12/2026). La migration 0004 a
+mis les noms existants en minuscules (fusion des doublons de majuscules, envois et ventes rattachés au plus
+ancien) et les produits en `kg` en `unité`. `dams` reçoit le nom en minuscules ; il relie déjà les produits par
+`produit_id` et compare les noms sans majuscules.
 
 ### `Cession`
 

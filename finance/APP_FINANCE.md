@@ -28,7 +28,8 @@ Les formulaires filtrent les catégories selon le type d'opération. Les ventes 
 |---|---|---|
 | `operation_type` | CharField | `revenu`, `depense`, `stock` (un achat de stock compte en dépense) |
 | `categorie` | FK `Categorie` | null ; obligatoire pour une dépense |
-| `label` | CharField(255) | libellé |
+| `label` | CharField(255) | libellé ; pour une vente : « Vente : <produit> », donné à la saisie et quand le produit change |
+| `produit_vendu` | FK `cessions.ProduitAgricole` | null, `PROTECT` ; vente seulement : liste unique des produits du champ, la même que pour les envois |
 | `quantity`, `unit_price` | DecimalField | null |
 | `amount` | DecimalField | `quantity × unit_price`, sauf si `is_manual_amount` |
 | `is_manual_amount` | BooleanField | montant saisi directement (dépense sans quantité, opération d'un engagement, ancienne correction au prix inconnu) |
@@ -42,9 +43,10 @@ modifie ni ne s'annule ici, et n'apparaît pas dans la liste web.
 
 ### `HistoriqueOperation`
 
-Une ligne par modification ou annulation : `operation`, `action` (`modification`, `annulation`), `utilisateur`,
+Une ligne par modification ou annulation (le produit y est écrit par son `nom_affiche`) : `operation`, `action` (`modification`, `annulation`), `utilisateur`,
 `avant` et `apres` (JSON, seulement les champs changés, libellés en français, nombres à deux décimales),
-`motif`, `date_action`.
+`motif`, `date_action`. `changements` : (champ, avant, après) lisibles pour l'écran (« 10 500 »), sans les valeurs
+inchangées que gardaient les lignes de la reprise de l'étape 2.
 
 ### `Produit`, `ProductionAgent`
 
@@ -61,7 +63,7 @@ dans l'admin Django par le seul superadministrateur, jamais affiché au responsa
 
 ## Saisie et correction (`forms.py`, `services.py`)
 
-- **Vente** (`RevenueForm`) : quantité × prix unitaire, tous deux obligatoires et positifs.
+- **Vente** (`VenteForm`) : produit, quantité, prix unitaire, date, commentaire (voir « Ventes » ci-dessous).
 - **Dépense** (`ExpenseForm`) : catégorie et **montant** ; quantité et prix unitaire facultatifs (s'ils sont donnés
   ensemble, le montant vaut leur produit).
 - **Achat de stock** (`StockForm`) : quantité × prix ; crée le `Produit` à la première saisie seulement.
@@ -71,6 +73,37 @@ dans l'admin Django par le seul superadministrateur, jamais affiché au responsa
 - **Annuler** (`operation_annuler`, POST `/finance/<pk>/annuler/`) : motif obligatoire.
 - **Totaux** (`services.totaux`) : revenus, dépenses (dont stock) et résultat, opérations annulées exclues. La liste
   web et `/api/dashboard/` utilisent la même fonction.
+
+## Ventes (interface téléphone, lot 3.2 ; `views_ventes.py`)
+
+Décisions du 21/12/2026 : une vente sur un seul écran, produit choisi dans une liste remplie à partir des ventes,
+nouveau produit possible, pas d'unité affichée, pas de contrôle de stock.
+
+- **Liste** `vente_list` (`/finance/ventes/`) : `services.ventes()`, soit les revenus saisis au champ (les avances
+  créées par un engagement n'en sont pas), annulées comprises et barrées ; recherche (`?q=`, produit, libellé,
+  commentaire), filtre par mois (`?mois=2026-12`), 20 par page, total des ventes non annulées du filtre. Pastilles :
+  Enregistrée, Corrigée (au moins une modification, hors reprise du produit), Prix à vérifier (prix unitaire
+  inconnu), Produit à préciser, Annulée.
+- **Nouvelle vente** `vente_create` : `VenteForm`. Produit de la liste (`cessions.ProduitAgricole`, boutons) ou
+  nouveau produit tapé (`cessions.services.produit_par_nom` : un nom déjà connu, majuscules ignorées, reprend le
+  produit existant ; sinon il est créé, unité `unité`). Quantité et prix obligatoires et positifs ; montant
+  = quantité × prix, affiché pendant la saisie (`static/finance/vente.js`).
+- **Détail** `vente_detail` : valeurs, historique lisible, correction, annulation avec motif (`vente_annuler`).
+- **Correction** `vente_update` : même formulaire plus un motif ; `modifier_operation` trace l'avant et l'après,
+  produit compris. Une vente reprise au montant seul (prix unitaire inconnu, n° 73) garde son montant tant
+  qu'aucun prix n'est donné.
+- Les anciennes adresses d'une vente (`revenue_create`, `operation_detail`, `operation_update`) mènent à ces écrans.
+
+## Reprise des ventes en texte libre (migrations 0014 et 0015)
+
+0014 ajoute `produit_vendu`. 0015 relie chaque vente à son produit, reconnu dans le libellé (sans accents ni
+majuscules ; « conbre » compris) ; un produit déjà dans la liste est repris (« concombre », créé par un envoi), les
+autres sont créés (noms et unités ensuite normalisés par `cessions` 0004 : minuscules, `unité`). Le libellé ne
+change pas ; la reprise est inscrite à l'historique (motif
+`services.MOTIF_REPRISE`). Une vente non reconnue resterait « Produit à préciser ». Vérifié le 22/12/2026 sur une
+copie de la base de production, après les migrations de l'étape 2 : 65 ventes, 65 reliées, 7 produits (aubergine,
+concombre, glace, gombo, maïs, piment, tomate), total des ventes inchangé (1 027 100). Test :
+`finance.tests.MigrationRepriseVentesTests`.
 
 ## Reprise des anciennes corrections (migrations 0011 à 0013)
 
@@ -109,4 +142,6 @@ agents).
 ## Tests
 
 `finance/tests.py` : modification et historique, dépense au montant, annulation, totaux identiques web et API sans
-ajustement, contrat lu par `dams`, accès refusé au superviseur, migration des anciennes corrections.
+ajustement, contrat lu par `dams`, accès refusé au superviseur, migration des anciennes corrections ; ventes
+(produit de la liste ou nouveau, doublon de nom, champs obligatoires, correction du produit, prix inconnu, anciennes
+adresses), liste (avances exclues, statuts, total, recherche, mois), historique lisible, migration de reprise.

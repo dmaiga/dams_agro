@@ -18,7 +18,8 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
   `actions`, `content`, `scripts`. Une page qui l'étend
   n'emploie aucune classe Bootstrap et n'affiche pas les messages elle-même.
 - **Menu** `services/menu.py` : une seule source, par `type_user`.
-  - Responsable financier (`finance`) : Accueil, Ventes, Dépenses, Envois ; « Plus » : Catégories.
+  - Responsable financier (`finance`) : Accueil, Ventes, Dépenses, Envois ; « Plus » : Toutes les opérations
+    (ancien écran, jusqu'à l'historique du lot 3.3), Catégories.
   - Responsable technique (`superviseur`) : Accueil, Rapports, Agents.
   - Autre compte : pas de menu.
   Une entrée peut porter un `compteur` (pastille, repris sur « Plus »).

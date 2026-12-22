@@ -3,11 +3,13 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import requests
-from django.test import TestCase, override_settings
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from cessions.models import Cession, ProduitAgricole
-from cessions.services import annuler_cession, construire_payload, transmettre_cession
+from cessions.services import annuler_cession, construire_payload, produit_par_nom, transmettre_cession
 from finance.models import Operation
 from finance.services import totaux
 from users.models import User
@@ -85,9 +87,9 @@ class CessionTransmissionTests(TestCase):
         payload = construire_payload(self.cession)
 
         self.assertEqual(payload['idempotency_key'], str(self.cession.idempotency_key))
-        self.assertEqual(payload['produit'], 'Concombre')
+        self.assertEqual(payload['produit'], 'concombre')
         self.assertEqual(payload['produit_id'], self.produit.pk)
-        self.assertEqual(payload['unite'], 'kg')
+        self.assertEqual(payload['unite'], 'unité')
         self.assertEqual(payload['quantite'], '100')
         self.assertEqual(payload['prix_cession'], '250.00')
         self.assertEqual(payload['date_cession'], '2026-08-01')
@@ -149,7 +151,7 @@ class CessionAPITests(TestCase):
         data = response.json()
         self.assertEqual(len(data), 1)
         self.assertEqual(data[0]['idempotency_key'], str(self.cession.idempotency_key))
-        self.assertEqual(data[0]['produit_nom'], 'Concombre')
+        self.assertEqual(data[0]['produit_nom'], 'concombre')
 
     def test_detail_api_cession(self):
         response = self.client.get(f'/api/cessions/{self.cession.pk}/')
@@ -273,7 +275,7 @@ class CessionVuesTests(TestCase):
             reverse('cession_create'), self._donnees(produit='', nouveau_produit='  piment ', unite='sac'))
 
         self.assertRedirects(reponse, reverse('cession_list'))
-        piment = ProduitAgricole.objects.get(nom='Piment')
+        piment = ProduitAgricole.objects.get(nom='piment')
         self.assertEqual(piment.unite, 'sac')
         self.assertEqual(Cession.objects.get().produit, piment)
 
@@ -332,3 +334,55 @@ class CessionVuesTests(TestCase):
         self.assertEqual(self.client.get(reverse('cession_list')).status_code, 403)
         self.assertEqual(self.client.post(reverse('cession_annuler', args=[cession.pk])).status_code, 403)
         self.assertEqual(self.client.post(reverse('cession_renvoyer', args=[cession.pk])).status_code, 403)
+
+
+class NomDuProduitTests(TestCase):
+    """Gombo, GOMBO et gombo sont le même produit : nom enregistré en minuscules, affiché avec une majuscule."""
+
+    def test_nom_enregistre_en_minuscules_et_affiche_pareil(self):
+        produit = ProduitAgricole.objects.create(nom='  GOMBO   frais ')
+        self.assertEqual((produit.nom, produit.nom_affiche, str(produit)), ('gombo frais', 'Gombo frais', 'Gombo frais'))
+        self.assertEqual(produit.unite, 'unité')
+
+    def test_toutes_les_ecritures_donnent_le_meme_produit(self):
+        gombo = produit_par_nom('Gombo')
+        self.assertEqual(produit_par_nom('GOMBO'), gombo)
+        self.assertEqual(produit_par_nom(' gombo '), gombo)
+        self.assertEqual(ProduitAgricole.objects.count(), 1)
+
+
+class MigrationNomsEtUniteTests(TransactionTestCase):
+    """Migration 0004 : noms en minuscules, doublons de majuscules fusionnés (envois et ventes rattachés au plus
+    ancien), « kg » devient « unité », les autres unités restent."""
+
+    avant = [('cessions', '0003_unite_et_annulation'), ('finance', '0015_reprise_ventes_texte_libre')]
+    apres = [('cessions', '0004_produit_minuscules_et_unite')]
+
+    def tearDown(self):
+        MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
+    def test_normalisation_et_fusion(self):
+        executeur = MigrationExecutor(connection)
+        executeur.migrate(self.avant)
+        anciennes = executeur.loader.project_state(self.avant).apps
+        Produit_ = anciennes.get_model('cessions', 'ProduitAgricole')
+        Cession_ = anciennes.get_model('cessions', 'Cession')
+        Operation_ = anciennes.get_model('finance', 'Operation')
+        gombo = Produit_.objects.create(nom='Gombo', unite='kg')
+        doublon = Produit_.objects.create(nom='GOMBO', unite='kg')
+        oignon = Produit_.objects.create(nom='Oignon', unite='sac')
+        envoi = Cession_.objects.create(produit=doublon, quantite=1, prix_cession=1, date_cession=date(2026, 12, 1))
+        vente = Operation_.objects.create(operation_type='revenu', label='Vente', quantity=1, unit_price=1, amount=1,
+                                          operation_date=date(2026, 12, 1), produit_vendu=doublon)
+
+        executeur = MigrationExecutor(connection)
+        executeur.loader.build_graph()
+        executeur.migrate(self.apres)
+        nouvelles = executeur.loader.project_state(self.apres).apps
+        Produit_ = nouvelles.get_model('cessions', 'ProduitAgricole')
+
+        self.assertEqual(sorted(Produit_.objects.values_list('nom', 'unite')), [('gombo', 'unité'), ('oignon', 'sac')])
+        self.assertEqual(nouvelles.get_model('cessions', 'Cession').objects.get(pk=envoi.pk).produit_id, gombo.pk)
+        self.assertEqual(nouvelles.get_model('finance', 'Operation').objects.get(pk=vente.pk).produit_vendu_id,
+                         gombo.pk)
+        self.assertEqual(Produit_.objects.get(pk=oignon.pk).nom, 'oignon')

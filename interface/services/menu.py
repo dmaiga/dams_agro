@@ -23,13 +23,14 @@ class Entree:
 def _financier():
     barre = [
         Entree("Accueil", 'accueil', 'fa-house'),
-        Entree("Ventes", 'operation_list', 'fa-cart-shopping',
-               ('operation_detail', 'operation_update', 'revenue_create', 'operation_entry')),
+        Entree("Ventes", 'vente_list', 'fa-cart-shopping', ('vente_create', 'vente_detail', 'vente_update')),
         Entree("Dépenses", 'expense_create', 'fa-file-invoice'),
         Entree("Envois", 'cession_list', 'fa-truck', ('cession_create',)),
     ]
     plus = [
         ("Argent", [
+            Entree("Toutes les opérations", 'operation_list', 'fa-list',
+                   ('operation_detail', 'operation_update', 'operation_entry')),
             Entree("Catégories", 'category_list', 'fa-tags'),
         ]),
     ]

@@ -7,10 +7,15 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from finance.forms import (
-    FORMULAIRES_PAR_TYPE, ExpenseForm, ProductionAgentForm, ProduitForm, RevenueForm, StockForm,
+    FORMULAIRES_PAR_TYPE, ExpenseForm, ProductionAgentForm, ProduitForm, StockForm,
 )
 from finance.models import Categorie, Operation, ProductionAgent, Produit
 from finance.services import annuler_operation, modifier_operation, totaux
+
+
+def _est_vente(operation):
+    """Vente saisie au champ : elle se lit et se corrige dans les écrans des ventes (views_ventes.py)."""
+    return operation.operation_type == 'revenu' and not operation.est_generee
 
 
 def finance_requise(vue):
@@ -73,6 +78,9 @@ def operation_detail(request, pk):
         pk=pk
     )
 
+    if _est_vente(operation):
+        return redirect('vente_detail', pk=operation.pk)
+
     context = {
         'operation': operation,
         'historique': operation.historique.select_related('utilisateur'),
@@ -123,7 +131,8 @@ def _saisir(request, form_class, gabarit):
 
 @finance_requise
 def revenue_create(request):
-    return _saisir(request, RevenueForm, 'finance/operations/revenue_form.html')
+    """Ancienne saisie d'une vente : la vente se saisit désormais sur l'écran des ventes."""
+    return redirect('vente_create')
 
 
 @finance_requise
@@ -141,6 +150,9 @@ def operation_update(request, pk):
     """Corriger une opération : on la modifie, l'historique garde l'avant et l'après."""
 
     operation = get_object_or_404(Operation, pk=pk)
+
+    if _est_vente(operation):
+        return redirect('vente_update', pk=operation.pk)
 
     if operation.est_generee or operation.est_annulee:
         messages.error(

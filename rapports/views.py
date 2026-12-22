@@ -1,30 +1,21 @@
 """Rapports du responsable technique (interface téléphone) : liste, rapport du jour en étapes, détail."""
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from interface.services.liste import paginer
+from interface.services.liste import mois_demande, paginer
 from rapports.forms import RapportJournalierForm, presences_formset
 from rapports.models import RapportJournalier
 from rapports.services import agents_proposes, creer_rapport, mois_des_rapports, rapports_du_superviseur
 from users.acces import technique_requise
 
 
-def _mois_demande(valeur):
-    """`?mois=2026-12` en date du premier du mois ; une valeur invalide est ignorée."""
-    try:
-        annee, mois = valeur.split('-')
-        return date(int(annee), int(mois), 1)
-    except (AttributeError, ValueError):
-        return None
-
-
 @technique_requise
 def rapport_list(request):
     recherche = request.GET.get('q', '').strip()
-    mois = _mois_demande(request.GET.get('mois'))
+    mois = mois_demande(request.GET.get('mois'))
     page, parametres = paginer(request, rapports_du_superviseur(request.user, recherche, mois))
     return render(request, 'rapports/rapport_list.html', {
         'page': page,

@@ -2,6 +2,8 @@
 from django import forms
 from finance.models import Operation,Categorie,Produit,ProductionAgent
 from django.db.models import Q
+
+from cessions.services import produit_par_nom
 from users.models import Agent
 
 class BaseOperationForm(forms.ModelForm):
@@ -125,25 +127,77 @@ class BaseOperationForm(forms.ModelForm):
         return instance
 
 
-class RevenueForm(BaseOperationForm):
-    """Une vente : quantité × prix unitaire, tous deux obligatoires."""
+class VenteForm(BaseOperationForm):
+    """Une vente sur un écran (décision du 21/12/2026) : produit, prix unitaire, quantité, date, commentaire.
+
+    Le produit se choisit dans la liste unique du champ (`cessions.ProduitAgricole`, la même que pour les envois) ;
+    s'il n'y est pas, on tape son nom et il est ajouté à la liste. Le montant vaut quantité × prix unitaire ; le
+    libellé est « Vente : <produit> », donné à la saisie et quand le produit change. Pas d'unité affichée, pas de
+    contrôle de stock (décisions du 21/12/2026)."""
 
     TYPE = 'revenu'
 
+    nouveau_produit = forms.CharField(
+        required=False,
+        max_length=150,
+        label="Ou nouveau produit",
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ex. piment', 'autocomplete': 'off'}),
+    )
+
+    class Meta(BaseOperationForm.Meta):
+        fields = ['produit_vendu', 'quantity', 'unit_price', 'operation_date', 'note']
+        labels = {
+            **BaseOperationForm.Meta.labels,
+            'produit_vendu': 'Produit',
+            'unit_price': 'Prix unitaire (F)',
+            'operation_date': 'Date de la vente',
+            'note': 'Commentaire (facultatif)',
+        }
+        widgets = {
+            **BaseOperationForm.Meta.widgets,
+            'produit_vendu': forms.Select(attrs={'class': 'form-select'}),
+            'quantity': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01',
+                                                 'inputmode': 'decimal'}),
+            'unit_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01',
+                                                   'inputmode': 'decimal'}),
+            'note': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['produit_vendu'].required = False
+        self.fields['produit_vendu'].empty_label = 'Choisir un produit'
+        self.fields['operation_date'].required = True
+
     def clean(self):
-
         cleaned_data = super().clean()
-
-        if cleaned_data.get('quantity') is None:
+        produit = cleaned_data.get('produit_vendu')
+        nom = ' '.join((cleaned_data.get('nouveau_produit') or '').split())
+        cleaned_data['nouveau_produit'] = nom
+        if produit and nom:
+            raise forms.ValidationError(
+                "Choisissez un produit de la liste ou tapez un nouveau produit, pas les deux.")
+        if not produit and not nom:
+            self.add_error('produit_vendu', "Choisissez un produit ou tapez le nom d'un nouveau produit.")
+        if cleaned_data.get('quantity') is None and 'quantity' not in self.errors:
             self.add_error('quantity', 'La quantité est obligatoire.')
-
-        if cleaned_data.get('unit_price') is None:
+        if cleaned_data.get('unit_price') is None and 'unit_price' not in self.errors and not self.prix_inconnu:
             self.add_error('unit_price', 'Le prix unitaire est obligatoire.')
-
         return cleaned_data
 
+    @property
+    def prix_inconnu(self):
+        """Vente reprise au montant seul (prix unitaire inconnu, décision du 21/12/2026) : sa correction garde le
+        montant tant qu'aucun prix n'est donné."""
+        return bool(self.instance.pk and self.instance.is_manual_amount and self.instance.unit_price is None)
+
     def save(self, commit=True):
-        self.instance.is_manual_amount = False
+        nom = self.cleaned_data.get('nouveau_produit')
+        if nom:
+            self.instance.produit_vendu = produit_par_nom(nom)
+        if not self.instance.label or 'produit_vendu' in self.changed_data or nom:
+            self.instance.label = f"Vente : {self.instance.produit_vendu.nom_affiche}"
+        self.instance.is_manual_amount = self.instance.unit_price is None
         return super().save(commit=commit)
 
 
@@ -242,7 +296,7 @@ class StockForm(BaseOperationForm):
 
 
 FORMULAIRES_PAR_TYPE = {
-    'revenu': RevenueForm,
+    'revenu': VenteForm,
     'depense': ExpenseForm,
     'stock': StockForm,
 }

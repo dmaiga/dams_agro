@@ -27,7 +27,7 @@
                 <div class="d-flex justify-content-between align-items-start gap-2">
                     <div>
                         <div class="fw-bold fs-6 {% if cession.est_annulee %}text-decoration-line-through{% endif %}">
-                            {{ cession.produit.nom }} · {{ cession.quantite|floatformat:"-2" }} {{ cession.produit.unite }}
+                            {{ cession.produit.nom_affiche }} · {{ cession.quantite|floatformat:"-2" }} {{ cession.produit.unite }}
                         </div>
                         <div class="text-muted small">
                             {{ cession.date_cession|date:"d/m/Y" }} · {{ cession.prix_cession|floatformat:"-2" }} F / {{ cession.produit.unite }}

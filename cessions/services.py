@@ -3,9 +3,18 @@ from django.utils import timezone
 
 import requests
 
-from cessions.models import Cession
+from cessions.models import Cession, ProduitAgricole
 
 DELAI_SECONDES = 10
+
+
+def produit_par_nom(nom, unite='unité'):
+    """Produit du champ de ce nom (majuscules et espaces ignorés), créé s'il n'existe pas encore.
+
+    Liste unique des produits : sert à l'envoi et à la vente. `unite` ne sert qu'à la création."""
+    nom = ProduitAgricole.normaliser_nom(nom)
+    existant = ProduitAgricole.objects.filter(nom=nom).first()
+    return existant or ProduitAgricole.objects.create(nom=nom, unite=unite)
 
 
 def construire_payload(cession):

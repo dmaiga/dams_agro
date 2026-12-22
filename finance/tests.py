@@ -8,14 +8,20 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
+from cessions.models import ProduitAgricole
+from engagements.models import EngagementFinancier
 from finance.models import Categorie, HistoriqueOperation, Operation, ParametreFinancier
-from finance.services import totaux
+from finance.services import MOTIF_REPRISE, totaux
 from users.models import User
+
+
+def _produit(nom='Concombre'):
+    return ProduitAgricole.objects.get_or_create(nom=ProduitAgricole.normaliser_nom(nom))[0]
 
 
 def _vente(**autres):
     valeurs = dict(operation_type='revenu', label='Vente de concombre', quantity=Decimal('5'),
-                   unit_price=Decimal('19500'), operation_date=date(2026, 12, 7))
+                   unit_price=Decimal('19500'), operation_date=date(2026, 12, 7), produit_vendu=_produit())
     valeurs.update(autres)
     return Operation.objects.create(**valeurs)
 
@@ -33,12 +39,12 @@ class ModificationTests(_Base):
     def test_corriger_le_prix_garde_l_ancien_dans_l_historique(self):
         vente = _vente()
 
-        reponse = self.client.post(reverse('operation_update', args=[vente.pk]), {
-            'label': 'Vente de concombre', 'quantity': '5', 'unit_price': '1900', 'operation_date': '2026-12-07',
-            'note': '', 'motif': 'erreur de prix',
+        reponse = self.client.post(reverse('vente_update', args=[vente.pk]), {
+            'produit_vendu': vente.produit_vendu_id, 'quantity': '5', 'unit_price': '1900',
+            'operation_date': '2026-12-07', 'note': '', 'motif': 'erreur de prix',
         })
 
-        self.assertRedirects(reponse, reverse('operation_detail', args=[vente.pk]))
+        self.assertRedirects(reponse, reverse('vente_detail', args=[vente.pk]))
         vente.refresh_from_db()
         self.assertEqual(vente.amount, Decimal('9500'))
         ligne = vente.historique.get()
@@ -51,9 +57,9 @@ class ModificationTests(_Base):
 
     def test_rien_ne_change_pas_d_historique(self):
         vente = _vente()
-        self.client.post(reverse('operation_update', args=[vente.pk]), {
-            'label': 'Vente de concombre', 'quantity': '5', 'unit_price': '19500', 'operation_date': '2026-12-07',
-            'note': ''})
+        self.client.post(reverse('vente_update', args=[vente.pk]), {
+            'produit_vendu': vente.produit_vendu_id, 'quantity': '5', 'unit_price': '19500',
+            'operation_date': '2026-12-07', 'note': ''})
         self.assertFalse(vente.historique.exists())
 
     def test_depense_par_son_seul_montant(self):
@@ -83,7 +89,7 @@ class AnnulationTests(_Base):
     def test_annuler_avec_motif(self):
         vente = _vente()
 
-        self.client.post(reverse('operation_annuler', args=[vente.pk]), {'motif': 'saisie en double'})
+        self.client.post(reverse('vente_annuler', args=[vente.pk]), {'motif': 'saisie en double'})
 
         vente.refresh_from_db()
         self.assertTrue(vente.est_annulee)
@@ -93,15 +99,16 @@ class AnnulationTests(_Base):
 
     def test_annuler_sans_motif_refuse(self):
         vente = _vente()
-        self.client.post(reverse('operation_annuler', args=[vente.pk]), {'motif': '  '})
+        self.client.post(reverse('vente_annuler', args=[vente.pk]), {'motif': '  '})
         vente.refresh_from_db()
         self.assertFalse(vente.est_annulee)
 
     def test_une_operation_annulee_ne_se_modifie_plus(self):
         vente = _vente(est_annulee=True)
-        reponse = self.client.post(reverse('operation_update', args=[vente.pk]), {
-            'label': 'x', 'quantity': '1', 'unit_price': '1', 'operation_date': '2026-12-07'})
-        self.assertRedirects(reponse, reverse('operation_detail', args=[vente.pk]))
+        reponse = self.client.post(reverse('vente_update', args=[vente.pk]), {
+            'produit_vendu': vente.produit_vendu_id, 'quantity': '1', 'unit_price': '1',
+            'operation_date': '2026-12-07'})
+        self.assertRedirects(reponse, reverse('vente_detail', args=[vente.pk]))
         vente.refresh_from_db()
         self.assertEqual(vente.label, 'Vente de concombre')
 
@@ -149,13 +156,142 @@ class AccesTests(_Base):
 
         for url in (reverse('operation_list'), reverse('operation_detail', args=[vente.pk]),
                     reverse('operation_update', args=[vente.pk]), reverse('expense_create'),
-                    reverse('product_list'), reverse('category_list')):
+                    reverse('product_list'), reverse('category_list'), reverse('vente_list'),
+                    reverse('vente_create'), reverse('vente_detail', args=[vente.pk]),
+                    reverse('vente_update', args=[vente.pk])):
             self.assertEqual(self.client.get(url).status_code, 403, url)
-        self.assertEqual(self.client.post(reverse('operation_annuler', args=[vente.pk]), {'motif': 'x'}).status_code, 403)
+        for url in (reverse('operation_annuler', args=[vente.pk]), reverse('vente_annuler', args=[vente.pk])):
+            self.assertEqual(self.client.post(url, {'motif': 'x'}).status_code, 403)
 
     def test_anonyme_redirige(self):
         self.client.logout()
         self.assertEqual(self.client.get(reverse('operation_list')).status_code, 302)
+
+
+class VenteTests(_Base):
+    """Vente sur un écran : produit de la liste unique ou nouveau produit, quantité, prix, date, commentaire."""
+
+    def _poster(self, **valeurs):
+        donnees = {'quantity': '30', 'unit_price': '350', 'operation_date': '2026-12-18', 'note': ''}
+        donnees.update(valeurs)
+        return self.client.post(reverse('vente_create'), donnees)
+
+    def test_vente_d_un_produit_de_la_liste(self):
+        oignon = _produit('Oignon')
+        reponse = self._poster(produit_vendu=oignon.pk, note='Client du marché')
+        self.assertRedirects(reponse, reverse('vente_list'))
+        vente = Operation.objects.get()
+        self.assertEqual((vente.operation_type, vente.produit_vendu, vente.amount), ('revenu', oignon, Decimal('10500')))
+        self.assertEqual((vente.label, vente.note, vente.is_manual_amount), ('Vente : Oignon', 'Client du marché', False))
+        self.assertIsNone(vente.categorie)
+
+    def test_nouveau_produit_ajoute_a_la_liste_unique(self):
+        self._poster(nouveau_produit='  piment  ')
+        self.assertEqual(Operation.objects.get().produit_vendu, ProduitAgricole.objects.get(nom='piment'))
+
+    def test_nouveau_produit_deja_connu_n_est_pas_cree_deux_fois(self):
+        concombre = _produit('Concombre')
+        self._poster(nouveau_produit='CONCOMBRE')
+        self.assertEqual(ProduitAgricole.objects.count(), 1)
+        self.assertEqual(Operation.objects.get().produit_vendu, concombre)
+
+    def test_produit_obligatoire_et_pas_les_deux(self):
+        self.assertContains(self._poster(), "Choisissez un produit ou tapez le nom d&#x27;un nouveau produit.")
+        reponse = self._poster(produit_vendu=_produit().pk, nouveau_produit='Piment')
+        self.assertContains(reponse, 'pas les deux')
+        self.assertFalse(Operation.objects.exists())
+
+    def test_quantite_et_prix_obligatoires_et_positifs(self):
+        produit = _produit()
+        self.assertContains(self._poster(produit_vendu=produit.pk, quantity=''), 'La quantité est obligatoire.')
+        self.assertContains(self._poster(produit_vendu=produit.pk, unit_price='0'),
+                            'Le prix unitaire doit être supérieur à zéro.')
+        self.assertFalse(Operation.objects.exists())
+
+    def test_correction_du_produit_tracee_et_libelle_mis_a_jour(self):
+        vente = _vente()
+        tomate = _produit('Tomate')
+        self.client.post(reverse('vente_update', args=[vente.pk]), {
+            'produit_vendu': tomate.pk, 'quantity': '5', 'unit_price': '19500', 'operation_date': '2026-12-07',
+            'motif': 'mauvais produit'})
+        vente.refresh_from_db()
+        self.assertEqual((vente.produit_vendu, vente.label), (tomate, 'Vente : Tomate'))
+        ligne = vente.historique.get()
+        self.assertEqual((ligne.avant['produit'], ligne.apres['produit']), ('Concombre', 'Tomate'))
+
+    def test_vente_au_prix_inconnu_garde_son_montant(self):
+        mais = _vente(label='Vente de maïs', quantity=Decimal('127'), unit_price=None, amount=Decimal('21000'),
+                      is_manual_amount=True, produit_vendu=_produit('Maïs'))
+        self.client.post(reverse('vente_update', args=[mais.pk]), {
+            'produit_vendu': mais.produit_vendu_id, 'quantity': '127', 'unit_price': '',
+            'operation_date': '2026-12-07', 'note': 'Payé en deux fois'})
+        mais.refresh_from_db()
+        self.assertEqual((mais.amount, mais.unit_price, mais.note), (Decimal('21000'), None, 'Payé en deux fois'))
+        self.assertEqual(mais.label, 'Vente de maïs')
+
+    def test_anciennes_adresses_menent_aux_ecrans_des_ventes(self):
+        vente = _vente()
+        self.assertRedirects(self.client.get(reverse('revenue_create')), reverse('vente_create'))
+        self.assertRedirects(self.client.get(reverse('operation_detail', args=[vente.pk])),
+                             reverse('vente_detail', args=[vente.pk]))
+        self.assertRedirects(self.client.get(reverse('operation_update', args=[vente.pk])),
+                             reverse('vente_update', args=[vente.pk]))
+
+
+class ListeDesVentesTests(_Base):
+
+    def test_historique_lisible_sans_les_valeurs_inchangees(self):
+        ligne = HistoriqueOperation(avant={'montant': '24765.00', 'type': 'revenu', 'prix unitaire': '195.00'},
+                                    apres={'montant': '21000.00', 'type': 'revenu', 'prix unitaire': None})
+        self.assertEqual(ligne.changements, [('montant', '24\u202f765', '21\u202f000'), ('prix unitaire', '195', '—')])
+
+    def test_liste_vide(self):
+        self.assertContains(self.client.get(reverse('vente_list')), 'Aucune vente')
+
+    def test_ventes_seulement_avec_statut_et_total(self):
+        enregistree = _vente(operation_date=date(2026, 12, 18))
+        annulee = _vente(operation_date=date(2026, 12, 17), est_annulee=True)
+        corrigee = _vente(operation_date=date(2026, 12, 16))
+        HistoriqueOperation.objects.create(operation=corrigee, action='modification', avant={'montant': '1'},
+                                           apres={'montant': '2'}, date_action=corrigee.created_at)
+        reprise = _vente(operation_date=date(2026, 12, 15))
+        HistoriqueOperation.objects.create(operation=reprise, action='modification', avant={'produit': None},
+                                           apres={'produit': 'Concombre'}, motif=MOTIF_REPRISE,
+                                           date_action=reprise.created_at)
+        Operation.objects.create(operation_type='depense', label='Essence', amount=Decimal('2000'),
+                                 is_manual_amount=True, operation_date=date(2026, 12, 18), categorie=self.fonctionnement)
+        avance = Operation.objects.create(operation_type='revenu', label='Avance', amount=Decimal('50000'),
+                                          is_manual_amount=True, operation_date=date(2026, 12, 18))
+        EngagementFinancier.objects.create(nature=EngagementFinancier.NATURE_CHOICES[0][0], reference_superviseur='S',
+                                           montant_initial=Decimal('50000'), label='Avance',
+                                           date_engagement=date(2026, 12, 18), operation_generee=avance)
+
+        reponse = self.client.get(reverse('vente_list'))
+
+        self.assertEqual(list(reponse.context['page']), [enregistree, annulee, corrigee, reprise])
+        self.assertEqual(reponse.context['total'], Decimal('97500') * 3)
+        statuts = {v.pk: v.nb_modifications for v in reponse.context['page']}
+        self.assertEqual((statuts[corrigee.pk], statuts[reprise.pk]), (1, 0))
+        self.assertContains(reponse, 'Annulée')
+        self.assertContains(reponse, 'Corrigée')
+        self.assertEqual(self.client.get(reverse('vente_detail', args=[avance.pk])).status_code, 404)
+
+    def test_recherche_et_mois(self):
+        concombre = _vente(operation_date=date(2026, 12, 18))
+        gombo = _vente(operation_date=date(2026, 11, 3), produit_vendu=_produit('Gombo'), note='marché de Ségou')
+        self.assertEqual(list(self.client.get(reverse('vente_list'), {'q': 'gombo'}).context['page']), [gombo])
+        self.assertEqual(list(self.client.get(reverse('vente_list'), {'q': 'ségou'}).context['page']), [gombo])
+        reponse = self.client.get(reverse('vente_list'), {'mois': '2026-12'})
+        self.assertEqual(list(reponse.context['page']), [concombre])
+
+    def test_detail_avec_historique(self):
+        vente = _vente()
+        self.client.post(reverse('vente_update', args=[vente.pk]), {
+            'produit_vendu': vente.produit_vendu_id, 'quantity': '5', 'unit_price': '1900',
+            'operation_date': '2026-12-07', 'motif': 'erreur de prix'})
+        reponse = self.client.get(reverse('vente_detail', args=[vente.pk]))
+        self.assertContains(reponse, 'erreur de prix')
+        self.assertContains(reponse, 'Corriger la vente')
 
 
 class MigrationCorrectionsTests(TransactionTestCase):
@@ -205,3 +341,52 @@ class MigrationCorrectionsTests(TransactionTestCase):
         transport = Operation_.objects.get(pk=transport.pk)
         self.assertEqual((transport.operation_type, transport.categorie.nom), ('depense', 'Fonctionnement'))
         self.assertEqual(Historique_.objects.count(), 3)
+
+
+class MigrationRepriseVentesTests(TransactionTestCase):
+    """Migration 0015 : chaque vente en texte libre est reliée à un produit de la liste unique, reconnu dans son
+    libellé (fautes connues comprises) ; un produit déjà connu est repris, la reprise est inscrite à l'historique."""
+
+    avant = [('finance', '0014_operation_produit_vendu')]
+    apres = [('finance', '0015_reprise_ventes_texte_libre')]
+
+    def tearDown(self):
+        MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
+    def test_reprise(self):
+        executeur = MigrationExecutor(connection)
+        executeur.migrate(self.avant)
+        anciennes = executeur.loader.project_state(self.avant).apps
+        Operation_ = anciennes.get_model('finance', 'Operation')
+        Produit_ = anciennes.get_model('cessions', 'ProduitAgricole')
+        concombre = Produit_.objects.create(nom='concombre')
+
+        def vente(label, type_='revenu'):
+            return Operation_.objects.create(operation_type=type_, label=label, quantity=1, unit_price=100,
+                                             amount=100, operation_date=date(2026, 7, 6))
+
+        faute = vente('Vente de conbre')
+        aubergine = vente("Vente d'aubergine")
+        mais = vente('Vente de maïs')
+        glace = vente('Vente de glace  du 1er au 13 juillet')
+        inconnue = vente('Vente de choux')
+        depense = vente('Achat de concombre', 'depense')
+
+        executeur = MigrationExecutor(connection)
+        executeur.loader.build_graph()
+        executeur.migrate(self.apres)
+        nouvelles = executeur.loader.project_state(self.apres).apps
+        Operation_ = nouvelles.get_model('finance', 'Operation')
+        Historique_ = nouvelles.get_model('finance', 'HistoriqueOperation')
+
+        def produit(op):
+            p = Operation_.objects.get(pk=op.pk).produit_vendu
+            return p.nom if p else None
+
+        self.assertEqual(produit(faute), 'concombre')
+        self.assertEqual(Operation_.objects.get(pk=faute.pk).produit_vendu_id, concombre.pk)
+        self.assertEqual((produit(aubergine), produit(mais), produit(glace)), ('Aubergine', 'Maïs', 'Glace'))
+        self.assertIsNone(produit(inconnue))
+        self.assertIsNone(produit(depense))
+        self.assertEqual(Operation_.objects.get(pk=glace.pk).label, 'Vente de glace  du 1er au 13 juillet')
+        self.assertEqual(Historique_.objects.filter(motif=MOTIF_REPRISE).count(), 4)
