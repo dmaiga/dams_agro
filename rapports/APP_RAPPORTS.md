@@ -80,11 +80,14 @@ D'après `docs/design/maquette/` (« Agro, responsable technique »), gabarit `b
 - **Liste** `rapport_list` (`/rapports/`) : du plus récent au plus ancien, recherche (`?q=`, sur activité, problème,
   solution, résultat), filtre par mois (`?mois=2026-12`), 20 par page. Chaque rapport montre son nombre d'agents ;
   pastille « Enregistré », ou « Agent à noter » quand aucun agent n'est noté.
-- **Rapport du jour** `rapport_create` (`/rapports/nouveau/`) : 7 étapes sur une seule page (date, activité,
-  problème, solution, résultat, agents présents, récapitulatif), un seul envoi. `static/rapports/rapport-du-jour.js`
+- **Rapport du jour** `rapport_create` (`/rapports/nouveau/`) : 3 étapes sur une seule page (les travaux : date,
+  activité, et un interrupteur « Un problème rencontré ? » qui montre problème et solution ; les agents présents ; la
+  relecture), un seul envoi (décision du 22/12/2026). Le résultat obtenu n'est plus demandé (champ gardé en base et
+  dans l'API, vide pour les nouveaux rapports). `static/rapports/rapport-du-jour.js`
   montre une étape à la fois et contrôle l'étape avant « Suivant » ; sans JavaScript, toutes les étapes sont visibles
   et le serveur contrôle tout. Après une erreur du serveur, la page s'ouvre sur la première étape en erreur.
-  - Formulaires (`forms.py`) : `RapportJournalierForm` (date des travaux, pas dans le futur ; activité obligatoire)
+  - Formulaires (`forms.py`) : `RapportJournalierForm` (date des travaux, pas dans le futur ; activité obligatoire ;
+    problème et solution facultatifs)
     et `presences_formset` : une ligne `PresenceForm` par agent actif (présent, implication et maîtrise de 1 à 5,
     observation). Un agent figure une fois au plus.
   - Enregistrement : `services.creer_rapport`, rapport et présences dans une même transaction.

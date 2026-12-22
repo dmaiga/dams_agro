@@ -16,7 +16,7 @@ from django.utils import timezone
 from finance.models import HistoriqueOperation, Operation
 
 ZERO = Decimal('0')
-TYPES_DEPENSE = ('depense', 'stock')
+TYPES_DEPENSE = ('depense',)
 
 # Champs suivis par l'historique, avec leur libellé.
 CHAMPS_SUIVIS = (
@@ -156,3 +156,14 @@ def mois_des_ventes():
 
 def mois_des_depenses():
     return _mois(depenses())
+
+
+def prix_de_vente_habituels():
+    """{produit: prix unitaire de sa dernière vente non annulée}, en nombres entiers ; sert à conseiller le prix de
+    cession d'un envoi (environ 2 000 F de moins)."""
+    prix = {}
+    for produit_id, unit_price in (ventes().filter(est_annulee=False, unit_price__isnull=False)
+                                   .exclude(produit_vendu=None).order_by('operation_date', 'created_at')
+                                   .values_list('produit_vendu_id', 'unit_price')):
+        prix[str(produit_id)] = int(unit_price)
+    return prix

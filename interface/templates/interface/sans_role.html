@@ -1,0 +1,14 @@
+{% extends "base_operations.html" %}
+{# Compte sans rôle (ni responsable financier, ni responsable technique) : aucune page ne lui est ouverte. #}
+
+{% block title %}Compte sans rôle – DAMS Agro{% endblock %}
+{% block eyebrow %}DAMS Agro{% endblock %}
+{% block page_title %}Bonjour, {{ request.user.first_name|default:request.user.full_name }}{% endblock %}
+
+{% block content %}
+<section class="ops-carte max-w-xl">
+    <p class="ops-titre">Votre compte n'a pas encore de rôle</p>
+    <p class="text-[15px] mt-2">Demandez à l'administrateur de vous donner le rôle de responsable financier ou de responsable technique.</p>
+    {% include 'interface/_compte.html' %}
+</section>
+{% endblock %}

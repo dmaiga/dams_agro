@@ -52,7 +52,6 @@ N'a pas de compte de connexion — est une FK dans les autres apps.
 | `created_at` | DateTimeField | auto                                       |
 
 **Relations inverses :**
-- `productions` → ProductionAgent
 - `participations` → ParticipationAgent (rapports)
 
 ---
@@ -72,7 +71,10 @@ Modifier l'agent d'un autre superviseur donne 404.
 
 - **Liste** `agent_list` (`/users/agents/`) : recherche (`?q=`, prénom, nom, téléphone), onglets Actifs (par défaut),
   Inactifs, Tous (`?statut=`), 20 par page ; `services.agents_du_superviseur`.
-- **Ajout et modification** `agent_create`, `agent_update` : un seul écran (`agent_form.html`).
+- **Ajout et modification** `agent_create`, `agent_update` : prénom, nom, téléphone (`agent_form.html`). Un agent
+  ajouté est actif ; la note n'est plus demandée (champ gardé en base).
+- **Désactiver, réactiver** `agent_activer` (POST, `actif=0` ou `1`) : action à part sur la fiche, avec une
+  confirmation avant de désactiver (décision du 22/12/2026).
 
 ---
 
@@ -92,7 +94,7 @@ Modifier l'agent d'un autre superviseur donne 404.
 | Formulaire  | Champs                          | Usage                         |
 |-------------|---------------------------------|-------------------------------|
 | `LoginForm` | phone_number, password          | Connexion                     |
-| `AgentForm` | prenom, nom, telephone, actif, note | Création / modification agent (libellés en français, téléphone et note facultatifs) |
+| `AgentForm` | prenom, nom, telephone | Création / modification agent (libellés en français, téléphone facultatif) |
 
 ---
 
@@ -109,4 +111,5 @@ Modifier l'agent d'un autre superviseur donne 404.
 
 `users/tests.py` : connexion (thème, accueil, page demandée, adresse extérieure ignorée, mauvais mot de passe, déjà
 connecté) ; accès par rôle, isolation (lecture et écriture), liste par statut et recherche, ajout rattaché au
-compte connecté, nom obligatoire, modification et mise en inactif.
+compte connecté, nom obligatoire, modification (l'agent reste actif), désactivation puis réactivation, isolation de
+la désactivation.

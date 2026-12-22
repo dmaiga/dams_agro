@@ -1,0 +1,9 @@
+{# Interrupteur qui montre ou masque une partie du formulaire (interrupteur.js) :                                    #}
+{# {% include 'interface/_interrupteur.html' with nom='avec_commentaire' libelle='Ajouter un commentaire' coche=... montrer='#bloc' %} #}
+{# `cacher` : blocs masqués quand il est coché ; `vider` : couper l'interrupteur vide les champs montrés.            #}
+<label class="flex items-center justify-between gap-3 min-h-12 mb-2 cursor-pointer text-[15px] font-semibold">
+    <span>{{ libelle }}</span>
+    <input type="checkbox" class="toggle toggle-primary" name="{{ nom }}" id="id_{{ nom }}" data-interrupteur
+           {% if montrer %}data-montrer="{{ montrer }}"{% endif %} {% if cacher %}data-cacher="{{ cacher }}"{% endif %}
+           {% if vider %}data-vider{% endif %} {% if coche %}checked{% endif %}>
+</label>

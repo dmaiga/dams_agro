@@ -57,9 +57,9 @@ class AccueilTests(TestCase):
         libelles = [e['entree'].libelle for e in reponse.context['menu']['barre']]
         self.assertEqual(libelles, ['Accueil', 'Rapports', 'Agents'])
 
-    def test_compte_sans_role_renvoye_vers_les_operations(self):
+    def test_compte_sans_role_le_voit_clairement(self):
         self.client.force_login(_user('70000003', ''))
-        self.assertRedirects(self.client.get(reverse('accueil')), reverse('operation_list'), fetch_redirect_response=False)
+        self.assertContains(self.client.get(reverse('accueil')), "Votre compte n'a pas encore de rôle")
 
     def test_anonyme_renvoye_a_la_connexion(self):
         self.assertEqual(self.client.get(reverse('accueil')).status_code, 302)

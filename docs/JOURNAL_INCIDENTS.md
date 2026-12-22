@@ -14,9 +14,9 @@ Index de toutes les erreurs : développement, outillage, production. Une erreur 
 - Incident de production : en plus, un post-mortem daté dans docs/audits/, sans coupable, et une ligne ici qui y renvoie.
 
 ## Règles actives
-- test-echappement-html : dans un test, ne pas supposer qu'une apostrophe écrite dans un gabarit est échappée ; seule une valeur rendue par une variable l'est (`&#x27;`).
+<vide>
 
 ## Historique
 | date | motif | symptôme | cause | correctif | n |
 |---|---|---|---|---|---|
-| 2026-12-22 | test-echappement-html | test de la liste vide des rapports en échec | apostrophe attendue échappée alors qu'elle est écrite en dur dans le gabarit (seules les variables sont échappées) | texte attendu corrigé dans rapports/tests.py | 1 |
+| 2026-12-22 | test-echappement-html | test de la liste vide des rapports en échec | apostrophe attendue échappée alors qu'elle est écrite en dur dans le gabarit (seules les variables sont échappées) | texte attendu corrigé dans rapports/tests.py ; 2e fois le 22/12/2026 dans users/tests.py (bouton « Réactiver l’agent ») ; 3e fois le 22/12/2026 dans interface/tests.py (compte sans rôle) ; promu | 3 |

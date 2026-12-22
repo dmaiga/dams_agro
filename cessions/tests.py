@@ -272,7 +272,7 @@ class CessionVuesTests(TestCase):
 
     def test_nouveau_produit_cree_avec_son_unite(self):
         reponse = self.client.post(
-            reverse('cession_create'), self._donnees(produit='', nouveau_produit='  piment ', unite='sac'))
+            reverse('cession_create'), self._donnees(produit='', creer_produit='on', nouveau_produit='  piment ', unite='sac'))
 
         piment = ProduitAgricole.objects.get(nom='piment')
         self.assertRedirects(reponse, reverse('cession_detail', args=[Cession.objects.get().pk]))
@@ -280,16 +280,30 @@ class CessionVuesTests(TestCase):
         self.assertEqual(Cession.objects.get().produit, piment)
 
     def test_nouveau_produit_deja_connu_reutilise(self):
-        self.client.post(reverse('cession_create'), self._donnees(produit='', nouveau_produit='CONCOMBRE'))
+        self.client.post(reverse('cession_create'), self._donnees(produit='', creer_produit='on', nouveau_produit='CONCOMBRE'))
 
         self.assertEqual(ProduitAgricole.objects.count(), 1)
         self.assertEqual(Cession.objects.get().produit, self.produit)
 
-    def test_produit_ou_nouveau_produit_obligatoire_mais_pas_les_deux(self):
-        self.client.post(reverse('cession_create'), self._donnees(produit=''))
-        self.client.post(reverse('cession_create'), self._donnees(nouveau_produit='piment'))
-
+    def test_l_interrupteur_decide_entre_la_liste_et_le_nouveau_produit(self):
+        self.assertContains(self.client.post(reverse('cession_create'), self._donnees(produit='')),
+                            'Choisissez un produit dans la liste.')
+        self.assertContains(self.client.post(reverse('cession_create'), self._donnees(creer_produit='on')),
+                            'Tapez le nom du nouveau produit.')
         self.assertEqual(Cession.objects.count(), 0)
+        # Interrupteur coupé : un nom tapé puis abandonné est ignoré, le produit de la liste compte.
+        self.client.post(reverse('cession_create'), self._donnees(nouveau_produit='piment'))
+        self.assertEqual(Cession.objects.get().produit, self.produit)
+        self.assertFalse(ProduitAgricole.objects.filter(nom='piment').exists())
+
+    def test_prix_de_vente_habituel_pour_conseiller_le_prix_de_cession(self):
+        from finance.models import Operation as Op
+        Op.objects.create(operation_type='revenu', label='Vente', quantity=1, unit_price=4000,
+                          operation_date=date(2026, 7, 1), produit_vendu=self.produit)
+        Op.objects.create(operation_type='revenu', label='Vente', quantity=1, unit_price=5000,
+                          operation_date=date(2026, 8, 1), produit_vendu=self.produit)
+        reponse = self.client.get(reverse('cession_create'))
+        self.assertEqual(reponse.context['prix_habituels'], {str(self.produit.pk): 5000})
 
     def test_renvoyer_puis_annuler(self):
         self.client.post(reverse('cession_create'), self._donnees())

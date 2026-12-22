@@ -1,0 +1,13 @@
+{# Choix du produit (vente, envoi ; cessions.forms.ChoixProduitMixin) : liste déroulante avec recherche, ou        #}
+{# interrupteur « Nouveau produit » qui la masque et montre le nom à taper (et l'unité de l'envoi, `form.unite`).     #}
+{# {% include 'interface/_choix_produit.html' with champ=form.produit %}                                              #}
+<div class="mb-4" id="bloc-produit-liste">
+    <label for="{{ champ.id_for_label }}" class="ops-libelle">Produit</label>
+    {{ champ }}
+    {% if champ.errors %}<ul class="errorlist">{% for e in champ.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% include 'interface/_interrupteur.html' with nom='creer_produit' libelle='Nouveau produit (pas dans la liste)' coche=form.creer_produit.value montrer='#bloc-produit-nouveau' cacher='#bloc-produit-liste' %}
+<div id="bloc-produit-nouveau">
+    {% include 'interface/_champ.html' with champ=form.nouveau_produit %}
+    {% if form.unite %}{% include 'interface/_champ.html' with champ=form.unite %}{% endif %}
+</div>

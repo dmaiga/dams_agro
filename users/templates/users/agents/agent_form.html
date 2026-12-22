@@ -12,8 +12,26 @@
     {% include 'interface/_champ.html' with champ=form.prenom %}
     {% include 'interface/_champ.html' with champ=form.nom %}
     {% include 'interface/_champ.html' with champ=form.telephone %}
-    {% include 'interface/_champ.html' with champ=form.actif %}
-    {% include 'interface/_champ.html' with champ=form.note %}
     <button type="submit" class="ops-bouton-principal w-full">{% if agent %}Enregistrer{% else %}Ajouter l'agent{% endif %}</button>
 </form>
+
+{% if agent %}
+<section class="ops-carte max-w-xl mt-3">
+    <div class="flex items-center justify-between gap-2">
+        <b>État</b><span class="ops-pastille {% if agent.actif %}ops-ok{% else %}ops-neutre{% endif %}">{% if agent.actif %}Actif{% else %}Inactif{% endif %}</span>
+    </div>
+    <form method="post" action="{% url 'agent_activer' agent.pk %}" class="mt-3"
+          {% if agent.actif %}onsubmit="return confirm('Désactiver {{ agent|escapejs }} ? Il restera dans les anciens rapports mais ne sera plus proposé.');"{% endif %}>
+        {% csrf_token %}
+        {% if agent.actif %}
+        <p class="ops-aide mb-3">Un agent qui ne travaille plus au champ se désactive : il reste dans l'historique mais ne se propose plus dans les rapports.</p>
+        <input type="hidden" name="actif" value="0">
+        <button type="submit" class="ops-bouton w-full bg-white text-[#b3261e] !border-[#b3261e]">Désactiver l'agent</button>
+        {% else %}
+        <input type="hidden" name="actif" value="1">
+        <button type="submit" class="ops-bouton-secondaire w-full">Réactiver l'agent</button>
+        {% endif %}
+    </form>
+</section>
+{% endif %}
 {% endblock %}

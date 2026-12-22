@@ -3,7 +3,7 @@ docs/design/maquette/, sans cultures ni stock)."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import PasswordChangeView
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.utils import timezone
 
@@ -38,7 +38,8 @@ def accueil(request):
             'aujourdhui': aujourdhui,
             'rapport_du_jour': RapportJournalier.objects.filter(superviseur=user, date=aujourdhui).first(),
         })
-    return redirect('operation_list')
+    # Compte sans rôle : aucune page ne lui est ouverte ; il le voit clairement au lieu d'un refus.
+    return render(request, 'interface/sans_role.html')
 
 
 @finance_requise

@@ -1,8 +1,8 @@
 {% extends "base_operations.html" %}
 {% load interface %}
-{# Dépense sur un seul écran (décision du 21/12/2026) : catégorie, libellé, montant, date, note.               #}
+{# Dépense sur un seul écran (décision du 21/12/2026) : catégorie, libellé, montant, date ; note facultative.      #}
 {# Quantité et prix unitaire restent facultatifs (repliés) : donnés ensemble, ils calculent le montant.          #}
-{# Sert aussi à la corriger (`depense` fourni) : le motif est alors demandé et l'historique garde l'avant.      #}
+{# Sert aussi à la corriger (`depense` fourni) : le motif est alors obligatoire et l'historique garde l'avant.   #}
 
 {% block title %}{% if depense %}Corriger une dépense{% else %}Nouvelle dépense{% endif %} – DAMS Agro{% endblock %}
 {% block retour %}{% if depense %}{% url 'depense_detail' depense.pk as url_retour %}{% else %}{% url 'depense_list' as url_retour %}{% endif %}{% include 'interface/_retour.html' with url=url_retour %}{% endblock %}
@@ -14,20 +14,7 @@
     {% csrf_token %}
     {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
 
-    <fieldset class="mb-4">
-        <legend class="ops-libelle">Catégorie</legend>
-        <div class="flex flex-wrap gap-1.5">
-            {% for choix in form.categorie %}{% if choix.data.value %}
-            <label>
-                <input type="radio" name="{{ form.categorie.html_name }}" value="{{ choix.data.value }}" class="peer sr-only"
-                       {% if choix.data.selected %}checked{% endif %}>
-                <span class="ops-onglet cursor-pointer peer-checked:bg-[#005a7d] peer-checked:border-[#005a7d] peer-checked:text-white
-                             peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0075a1]">{{ choix.choice_label }}</span>
-            </label>
-            {% endif %}{% endfor %}
-        </div>
-        {% if form.categorie.errors %}<ul class="errorlist">{% for e in form.categorie.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-    </fieldset>
+    {% include 'interface/_champ.html' with champ=form.categorie %}
 
     {% include 'interface/_champ.html' with champ=form.label %}
     {% include 'interface/_champ.html' with champ=form.amount %}
@@ -44,7 +31,8 @@
     </details>
 
     {% include 'interface/_champ.html' with champ=form.operation_date %}
-    {% include 'interface/_champ.html' with champ=form.note %}
+    {% include 'interface/_interrupteur.html' with nom='avec_note' libelle='Ajouter une note' coche=form.note.value montrer='#bloc-note' vider=True %}
+    <div id="bloc-note">{% include 'interface/_champ.html' with champ=form.note %}</div>
     {% if depense %}{% include 'interface/_champ.html' with champ=form.motif %}{% endif %}
 
     <button type="submit" class="ops-bouton-principal w-full">{% if depense %}Corriger la dépense{% else %}Enregistrer la dépense{% endif %}</button>

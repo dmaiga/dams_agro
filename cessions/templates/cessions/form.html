@@ -1,7 +1,8 @@
 {% extends "base_operations.html" %}
 {% load interface %}
-{# Envoi à DAMS Distribution sur un seul écran : produit, quantité, prix de cession (pour information), date. #}
-{# Ce n'est ni une vente ni une dette (décision du 18/12/2026) : la distribution ne paie que le transport.     #}
+{# Envoi à DAMS Distribution sur un seul écran : produit, quantité, prix de cession (pour information), date.        #}
+{# Ce n'est ni une vente ni une dette (décision du 18/12/2026) : la distribution ne paie que le transport.            #}
+{# Le prix conseillé (2 000 F sous le dernier prix de vente du produit) s'affiche au choix du produit (envoi.js).    #}
 
 {% block title %}Nouvel envoi – DAMS Agro{% endblock %}
 {% block retour %}{% url 'cession_list' as url_liste %}{% include 'interface/_retour.html' with url=url_liste %}{% endblock %}
@@ -9,42 +10,21 @@
 {% block page_title %}Envoi à la distribution{% endblock %}
 
 {% block content %}
-<form method="post" class="ops-carte max-w-xl" novalidate>
+<form method="post" class="ops-carte max-w-xl" novalidate data-envoi>
     {% csrf_token %}
     {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
 
-    <fieldset class="mb-4" data-choix-produit>
-        <legend class="ops-libelle">Produit</legend>
-        {% if produits %}
-        <div class="flex flex-wrap gap-1.5 mb-3">
-            {% for produit in produits %}
-            <label>
-                <input type="radio" name="{{ form.produit.html_name }}" value="{{ produit.pk }}" class="peer sr-only" data-produit
-                       {% if form.produit.value|stringformat:"s" == produit.pk|stringformat:"s" %}checked{% endif %}>
-                <span class="ops-onglet cursor-pointer peer-checked:bg-[#005a7d] peer-checked:border-[#005a7d] peer-checked:text-white
-                             peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0075a1]">{{ produit.nom_affiche }} <span class="font-normal opacity-80">({{ produit.unite }})</span></span>
-            </label>
-            {% endfor %}
-        </div>
-        {% endif %}
-        {% if form.produit.errors %}<ul class="errorlist mb-2">{% for e in form.produit.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-        <label for="{{ form.nouveau_produit.id_for_label }}" class="ops-aide block mb-1">{% if produits %}{{ form.nouveau_produit.label }}{% else %}Nom du produit{% endif %}</label>
-        {{ form.nouveau_produit }}
-        {% if form.nouveau_produit.errors %}<ul class="errorlist">{% for e in form.nouveau_produit.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-        <div class="mt-3" data-si-nouveau>
-            {% include 'interface/_champ.html' with champ=form.unite %}
-        </div>
-    </fieldset>
-
+    {% include 'interface/_choix_produit.html' with champ=form.produit %}
     {% include 'interface/_champ.html' with champ=form.quantite %}
     {% include 'interface/_champ.html' with champ=form.prix_cession %}
-    <p class="ops-carte !bg-[#eaf3f6] !border-0 !py-3 -mt-2 mb-4 text-[15px]">Ce prix est seulement indicatif. Ce n'est ni une vente, ni une dette : la distribution ne paie que le transport.</p>
+    <p class="ops-carte !bg-[#eaf3f6] !border-0 !py-3 -mt-2 mb-4 text-[15px]" hidden data-prix-conseille></p>
     {% include 'interface/_champ.html' with champ=form.date_cession %}
 
     <button type="submit" class="ops-bouton-principal w-full"><i class="fa-solid fa-truck" aria-hidden="true"></i>Envoyer à la distribution</button>
 </form>
+{{ prix_habituels|json_script:"prix-habituels" }}
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static_v 'interface/choix-produit.js' %}" defer></script>
+<script src="{% static_v 'cessions/envoi.js' %}" defer></script>
 {% endblock %}

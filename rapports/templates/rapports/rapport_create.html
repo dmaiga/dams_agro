@@ -1,6 +1,6 @@
 {% extends "base_operations.html" %}
 {% load interface %}
-{# Rapport du jour en 7 étapes (maquette « Agro, responsable technique ») : une seule page, un seul envoi.          #}
+{# Rapport du jour en 3 étapes (travaux, agents, relecture) : une seule page, un seul envoi.                        #}
 {# rapport-du-jour.js montre une étape à la fois ; sans JavaScript, toutes les étapes sont visibles l'une sous l'autre. #}
 
 {% block title %}Rapport du jour – DAMS Agro{% endblock %}
@@ -13,45 +13,31 @@
     {% csrf_token %}
     {{ presences.management_form }}
 
-    <div role="progressbar" aria-valuemin="1" aria-valuemax="7" class="hidden gap-1 mb-3" data-etapes-progression>
-        {% for i in "1234567" %}<span class="flex-1 h-1.5 rounded-sm bg-[#c2d8e0]"></span>{% endfor %}
+    <div role="progressbar" aria-valuemin="1" aria-valuemax="3" class="hidden gap-1 mb-3" data-etapes-progression>
+        {% for i in "123" %}<span class="flex-1 h-1.5 rounded-sm bg-[#c2d8e0]"></span>{% endfor %}
     </div>
 
     {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
     {% for e in presences.non_form_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
 
-    {# 1. Date #}
-    <section class="ops-carte mb-3" data-etape data-question="Quelle est la date des travaux ?">
-        <h2 class="ops-titre mb-3" data-etape-titre>Quelle est la date des travaux ?</h2>
+    {# 1. Les travaux : date, activité ; problème et solution derrière un interrupteur #}
+    <section class="ops-carte mb-3" data-etape data-question="Les travaux du jour">
+        <h2 class="ops-titre mb-3" data-etape-titre>Les travaux du jour</h2>
         <div class="flex flex-wrap gap-1.5 mb-3" hidden data-dates-rapides>
             <button type="button" class="ops-onglet" data-date="{{ aujourdhui|date:'Y-m-d' }}">Aujourd'hui</button>
             <button type="button" class="ops-onglet" data-date="{{ hier|date:'Y-m-d' }}">Hier</button>
             <button type="button" class="ops-onglet" data-date="">Autre date</button>
         </div>
         {% include 'interface/_champ.html' with champ=form.date %}
-    </section>
-
-    {# 2. Activité (obligatoire) #}
-    <section class="ops-carte mb-3" data-etape data-question="Quelle activité avez-vous réalisée ?">
-        <h2 class="ops-titre mb-3" data-etape-titre>Quelle activité avez-vous réalisée ?</h2>
         {% include 'interface/_champ.html' with champ=form.activite_realisee %}
+        {% include 'interface/_interrupteur.html' with nom='avec_probleme' libelle='Un problème rencontré ?' coche=form.probleme.value montrer='#bloc-probleme' vider=True %}
+        <div id="bloc-probleme">
+            {% include 'interface/_champ.html' with champ=form.probleme %}
+            {% include 'interface/_champ.html' with champ=form.solution %}
+        </div>
     </section>
 
-    {# 3 à 5. Problème, solution, résultat (facultatifs) #}
-    <section class="ops-carte mb-3" data-etape data-facultatif data-question="Avez-vous rencontré un problème ?">
-        <h2 class="ops-titre mb-3" data-etape-titre>Avez-vous rencontré un problème ?</h2>
-        {% include 'interface/_champ.html' with champ=form.probleme %}
-    </section>
-    <section class="ops-carte mb-3" data-etape data-facultatif data-question="Quelle solution avez-vous apportée ?">
-        <h2 class="ops-titre mb-3" data-etape-titre>Quelle solution avez-vous apportée ?</h2>
-        {% include 'interface/_champ.html' with champ=form.solution %}
-    </section>
-    <section class="ops-carte mb-3" data-etape data-facultatif data-question="Quel résultat avez-vous obtenu ?">
-        <h2 class="ops-titre mb-3" data-etape-titre>Quel résultat avez-vous obtenu ?</h2>
-        {% include 'interface/_champ.html' with champ=form.resultat_obtenu %}
-    </section>
-
-    {# 6. Agents présents #}
+    {# 2. Agents présents #}
     <section class="mb-3" data-etape data-question="Qui était présent ?">
         <h2 class="ops-titre mb-2" data-etape-titre>Qui était présent ?</h2>
         {% if presences.forms %}
@@ -86,7 +72,7 @@
         {% endif %}
     </section>
 
-    {# 7. Récapitulatif (rempli par le script) puis enregistrement #}
+    {# 3. Récapitulatif (rempli par le script) puis enregistrement #}
     <section class="mb-3" data-etape data-question="Relisez avant d'enregistrer">
         <h2 class="ops-titre mb-2" data-etape-titre>Relisez avant d'enregistrer</h2>
         <div class="ops-carte mb-3" hidden data-recap>
@@ -95,7 +81,6 @@
                 <dt>Activité</dt><dd class="font-bold text-right break-words" data-recap-champ="activite_realisee"></dd>
                 <dt>Problème</dt><dd class="font-bold text-right break-words" data-recap-champ="probleme"></dd>
                 <dt>Solution</dt><dd class="font-bold text-right break-words" data-recap-champ="solution"></dd>
-                <dt>Résultat</dt><dd class="font-bold text-right break-words" data-recap-champ="resultat_obtenu"></dd>
             </dl>
             <p class="ops-eyebrow mt-4">Agents présents</p>
             <ul class="mt-1" data-recap-presences></ul>
@@ -107,7 +92,6 @@
     <div class="flex flex-col gap-2 mt-3" hidden data-etapes-nav>
         <p class="errorlist" role="alert" data-etapes-erreur></p>
         <button type="button" class="ops-bouton-principal w-full" data-etapes-suivant>Suivant</button>
-        <button type="button" class="ops-bouton-secondaire w-full" data-etapes-passer>Passer cette étape</button>
         <button type="button" class="ops-bouton-secondaire w-full" data-etapes-precedent>Retour</button>
     </div>
 </form>

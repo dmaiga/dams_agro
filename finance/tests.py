@@ -59,7 +59,7 @@ class ModificationTests(_Base):
         vente = _vente()
         self.client.post(reverse('vente_update', args=[vente.pk]), {
             'produit_vendu': vente.produit_vendu_id, 'quantity': '5', 'unit_price': '19500',
-            'operation_date': '2026-12-07', 'note': ''})
+            'operation_date': '2026-12-07', 'note': '', 'motif': 'vérification'})
         self.assertFalse(vente.historique.exists())
 
     def test_depense_par_son_seul_montant(self):
@@ -124,14 +124,23 @@ class TotauxEtAPITests(_Base):
         ParametreFinancier.objects.create(solde_ajuster=Decimal('252450'))
 
     def test_web_et_api_donnent_les_memes_totaux_sans_ajustement(self):
-        web = self.client.get(reverse('operation_list')).context
+        web = self.client.get(reverse('accueil')).context
         api = self.client.get('/api/dashboard/').json()
 
-        self.assertEqual((web['revenus'], web['depenses']), (Decimal('9500'), Decimal('2000')))
+        self.assertEqual((web['entre'], web['sorti']), (Decimal('9500'), Decimal('2000')))
         self.assertEqual((Decimal(str(api['revenus'])), Decimal(str(api['depenses']))), (Decimal('9500'), Decimal('2000')))
         self.assertEqual(Decimal(str(api['solde'])), Decimal('7500'))
         self.assertNotIn('ajustement_solde', api)
         self.assertEqual(api['nombre_operations'], 2)
+        self.assertNotIn('nombre_produits', api)
+        self.assertNotIn('nombre_agents', api)
+
+    def test_plus_de_produits_suivis_ni_de_repartition(self):
+        self.assertEqual(self.client.get('/api/produits/').status_code, 404)
+        self.assertEqual(self.client.get('/api/agents/').status_code, 404)
+
+    def test_ancienne_liste_des_operations_mene_a_l_historique(self):
+        self.assertRedirects(self.client.get(reverse('operation_list')), reverse('historique'))
 
     def test_contrat_operations_pour_dams(self):
         vente = Operation.objects.filter(operation_type='revenu', est_annulee=False).get()
@@ -154,15 +163,13 @@ class AccesTests(_Base):
         superviseur = User.objects.create_user(phone_number='70000002', password='x', type_user='superviseur')
         self.client.force_login(superviseur)
 
-        for url in (reverse('operation_list'), reverse('operation_detail', args=[vente.pk]),
-                    reverse('operation_update', args=[vente.pk]), reverse('depense_create'),
-                    reverse('product_list'), reverse('category_list'), reverse('vente_list'),
+        for url in (reverse('operation_list'), reverse('depense_create'), reverse('category_list'),
+                    reverse('vente_list'),
                     reverse('vente_create'), reverse('vente_detail', args=[vente.pk]),
                     reverse('vente_update', args=[vente.pk]), reverse('depense_list'),
                     reverse('depense_detail', args=[vente.pk]), reverse('historique')):
             self.assertEqual(self.client.get(url).status_code, 403, url)
-        for url in (reverse('operation_annuler', args=[vente.pk]), reverse('vente_annuler', args=[vente.pk])):
-            self.assertEqual(self.client.post(url, {'motif': 'x'}).status_code, 403)
+        self.assertEqual(self.client.post(reverse('vente_annuler', args=[vente.pk]), {'motif': 'x'}).status_code, 403)
 
     def test_anonyme_redirige(self):
         self.client.logout()
@@ -187,20 +194,28 @@ class VenteTests(_Base):
         self.assertIsNone(vente.categorie)
 
     def test_nouveau_produit_ajoute_a_la_liste_unique(self):
-        self._poster(nouveau_produit='  piment  ')
+        self._poster(creer_produit='on', nouveau_produit='  piment  ')
         self.assertEqual(Operation.objects.get().produit_vendu, ProduitAgricole.objects.get(nom='piment'))
 
     def test_nouveau_produit_deja_connu_n_est_pas_cree_deux_fois(self):
         concombre = _produit('Concombre')
-        self._poster(nouveau_produit='CONCOMBRE')
+        self._poster(creer_produit='on', nouveau_produit='CONCOMBRE')
         self.assertEqual(ProduitAgricole.objects.count(), 1)
         self.assertEqual(Operation.objects.get().produit_vendu, concombre)
 
-    def test_produit_obligatoire_et_pas_les_deux(self):
-        self.assertContains(self._poster(), "Choisissez un produit ou tapez le nom d&#x27;un nouveau produit.")
-        reponse = self._poster(produit_vendu=_produit().pk, nouveau_produit='Piment')
-        self.assertContains(reponse, 'pas les deux')
+    def test_produit_obligatoire(self):
+        self.assertContains(self._poster(), "Choisissez un produit dans la liste.")
+        self.assertContains(self._poster(creer_produit='on'), "Tapez le nom du nouveau produit.")
         self.assertFalse(Operation.objects.exists())
+
+    def test_correction_sans_motif_refusee(self):
+        vente = _vente()
+        reponse = self.client.post(reverse('vente_update', args=[vente.pk]), {
+            'produit_vendu': vente.produit_vendu_id, 'quantity': '5', 'unit_price': '1900',
+            'operation_date': '2026-12-07'})
+        self.assertContains(reponse, 'Indiquez pourquoi vous corrigez.')
+        vente.refresh_from_db()
+        self.assertEqual(vente.unit_price, Decimal('19500'))
 
     def test_quantite_et_prix_obligatoires_et_positifs(self):
         produit = _produit()
@@ -225,18 +240,10 @@ class VenteTests(_Base):
                       is_manual_amount=True, produit_vendu=_produit('Maïs'))
         self.client.post(reverse('vente_update', args=[mais.pk]), {
             'produit_vendu': mais.produit_vendu_id, 'quantity': '127', 'unit_price': '',
-            'operation_date': '2026-12-07', 'note': 'Payé en deux fois'})
+            'operation_date': '2026-12-07', 'note': 'Payé en deux fois', 'motif': 'précision'})
         mais.refresh_from_db()
         self.assertEqual((mais.amount, mais.unit_price, mais.note), (Decimal('21000'), None, 'Payé en deux fois'))
         self.assertEqual(mais.label, 'Vente de maïs')
-
-    def test_anciennes_adresses_menent_aux_ecrans_des_ventes(self):
-        vente = _vente()
-        self.assertRedirects(self.client.get(reverse('revenue_create')), reverse('vente_create'))
-        self.assertRedirects(self.client.get(reverse('operation_detail', args=[vente.pk])),
-                             reverse('vente_detail', args=[vente.pk]))
-        self.assertRedirects(self.client.get(reverse('operation_update', args=[vente.pk])),
-                             reverse('vente_update', args=[vente.pk]))
 
 
 class DepenseTests(_Base):
@@ -244,7 +251,7 @@ class DepenseTests(_Base):
 
     def setUp(self):
         super().setUp()
-        self.materiel = Categorie.objects.create(nom='Matériel', usage_type='both')
+        self.materiel = Categorie.objects.create(nom='Matériel', usage_type='depense')
 
     def _depense(self, **autres):
         valeurs = dict(operation_type='depense', label='Essence', amount=Decimal('2000'), is_manual_amount=True,
@@ -254,7 +261,6 @@ class DepenseTests(_Base):
 
     def test_categories_proposees_seulement_celles_des_depenses(self):
         Categorie.objects.create(nom='Revenus', usage_type='revenu')
-        Categorie.objects.create(nom='Sachets', usage_type='stock')
         form = self.client.get(reverse('depense_create')).context['form']
         self.assertEqual(list(form.fields['categorie'].queryset), [self.fonctionnement, self.materiel])
 
@@ -289,14 +295,6 @@ class DepenseTests(_Base):
     def test_une_vente_n_est_pas_une_depense(self):
         vente = _vente()
         self.assertEqual(self.client.get(reverse('depense_detail', args=[vente.pk])).status_code, 404)
-
-    def test_anciennes_adresses_menent_aux_ecrans_des_depenses(self):
-        depense = self._depense()
-        self.assertRedirects(self.client.get(reverse('expense_create')), reverse('depense_create'))
-        self.assertRedirects(self.client.get(reverse('operation_detail', args=[depense.pk])),
-                             reverse('depense_detail', args=[depense.pk]))
-        self.assertRedirects(self.client.get(reverse('operation_update', args=[depense.pk])),
-                             reverse('depense_update', args=[depense.pk]))
 
 
 class CategoriesTests(_Base):
@@ -469,3 +467,30 @@ class MigrationRepriseVentesTests(TransactionTestCase):
         self.assertIsNone(produit(depense))
         self.assertEqual(Operation_.objects.get(pk=glace.pk).label, 'Vente de glace  du 1er au 13 juillet')
         self.assertEqual(Historique_.objects.filter(motif=MOTIF_REPRISE).count(), 4)
+
+
+class MigrationRetraitDuStockTests(TransactionTestCase):
+    """Migration 0016 : les catégories « les deux » et « stock » deviennent des catégories de dépenses ; produits
+    suivis et répartition disparaissent."""
+
+    avant = [('finance', '0015_reprise_ventes_texte_libre')]
+    apres = [('finance', '0016_retirer_stock_et_repartition')]
+
+    def tearDown(self):
+        MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
+    def test_categories_en_depenses(self):
+        executeur = MigrationExecutor(connection)
+        executeur.migrate(self.avant)
+        Categorie_ = executeur.loader.project_state(self.avant).apps.get_model('finance', 'Categorie')
+        for nom, usage in (('Matériel', 'both'), ('Sachets', 'stock'), ('Personnel', 'depense'), ('Revenus', 'revenu')):
+            Categorie_.objects.create(nom=nom, usage_type=usage)
+
+        executeur = MigrationExecutor(connection)
+        executeur.loader.build_graph()
+        executeur.migrate(self.apres)
+        Categorie_ = executeur.loader.project_state(self.apres).apps.get_model('finance', 'Categorie')
+
+        self.assertEqual(dict(Categorie_.objects.values_list('nom', 'usage_type')),
+                         {'Matériel': 'depense', 'Sachets': 'depense', 'Personnel': 'depense', 'Revenus': 'revenu'})
+

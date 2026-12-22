@@ -1,4 +1,4 @@
-// Rapport du jour (rapports/rapport_create.html) : une étape à la fois, barre de progression, contrôle de l'étape
+// Rapport du jour (rapports/rapport_create.html), 3 étapes (travaux, agents, relecture) : une étape à la fois, barre de progression, contrôle de l'étape
 // avant « Suivant », récapitulatif avant l'enregistrement. Le formulaire reste un seul envoi : sans JavaScript, toutes
 // les étapes sont visibles et le serveur contrôle tout. Après une erreur du serveur, on s'ouvre sur la première étape
 // en erreur.
@@ -12,7 +12,6 @@
   var nav = form.querySelector('[data-etapes-nav]');
   var erreur = form.querySelector('[data-etapes-erreur]');
   var suivant = form.querySelector('[data-etapes-suivant]');
-  var passer = form.querySelector('[data-etapes-passer]');
   var precedent = form.querySelector('[data-etapes-precedent]');
   var indice = document.querySelector('[data-etape-indice]');
   var question = document.querySelector('[data-etape-question]');
@@ -47,7 +46,6 @@
     if (question) question.textContent = etapes[n].dataset.question;
     var derniere = n === etapes.length - 1;
     suivant.hidden = derniere;
-    passer.hidden = !etapes[n].hasAttribute('data-facultatif');
     precedent.hidden = n === 0;
     if (derniere) recapituler();
     window.scrollTo(0, 0);
@@ -134,11 +132,6 @@
   // ----- Navigation -----
   suivant.addEventListener('click', function () {
     if (valide(etapes[courante])) afficher(courante + 1);
-  });
-  passer.addEventListener('click', function () {
-    champs(etapes[courante]).forEach(function (c) { c.value = ''; });
-    erreur.textContent = '';
-    afficher(courante + 1);
   });
   precedent.addEventListener('click', function () {
     erreur.textContent = '';

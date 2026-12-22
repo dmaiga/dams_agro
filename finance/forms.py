@@ -1,13 +1,11 @@
 
 from django import forms
-from finance.models import Operation,Categorie,Produit,ProductionAgent
-from django.db.models import Q
+from finance.models import Categorie, Operation
 
-from cessions.services import produit_par_nom
-from users.models import Agent
+from cessions.forms import ChoixProduitMixin
 
 # Catégories proposées pour une dépense : celles de la production (décision du 21/12/2026).
-USAGES_DEPENSE = ('depense', 'both')
+USAGES_DEPENSE = ('depense',)
 
 class BaseOperationForm(forms.ModelForm):
     """
@@ -19,7 +17,7 @@ class BaseOperationForm(forms.ModelForm):
 
     motif = forms.CharField(
         required=False,
-        label="Pourquoi cette modification ?",
+        label="Pourquoi cette correction ?",
         widget=forms.TextInput(attrs={
             'class': 'form-control',
             'placeholder': 'ex. erreur de prix',
@@ -105,6 +103,13 @@ class BaseOperationForm(forms.ModelForm):
 
     TYPE = None
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Une correction dit toujours pourquoi : le motif est gardé dans l'historique.
+        if self.instance.pk:
+            self.fields['motif'].required = True
+            self.fields['motif'].error_messages['required'] = "Indiquez pourquoi vous corrigez."
+
     def _positif(self, champ, libelle):
         valeur = self.cleaned_data.get(champ)
         if valeur is not None and valeur <= 0:
@@ -130,23 +135,16 @@ class BaseOperationForm(forms.ModelForm):
         return instance
 
 
-class VenteForm(BaseOperationForm):
-    """Une vente sur un écran (décision du 21/12/2026) : produit, prix unitaire, quantité, date, commentaire.
+class VenteForm(ChoixProduitMixin, BaseOperationForm):
+    """Une vente sur un écran (décision du 21/12/2026) : produit, quantité, prix unitaire, date, commentaire.
 
-    Le produit se choisit dans la liste unique du champ (`cessions.ProduitAgricole`, la même que pour les envois) ;
-    s'il n'y est pas, on tape son nom et il est ajouté à la liste. Le montant vaut quantité × prix unitaire ; le
+    Produit de la liste unique du champ (`cessions.ProduitAgricole`, la même que pour les envois), dans une liste
+    déroulante avec recherche, ou nouveau produit (interrupteur). Le montant vaut quantité × prix unitaire ; le
     libellé est « Vente : <produit> », donné à la saisie et quand le produit change. Pas d'unité affichée, pas de
     contrôle de stock (décisions du 21/12/2026)."""
 
     TYPE = 'revenu'
-
-    nouveau_produit = forms.CharField(
-        required=False,
-        max_length=150,
-        label="Ou nouveau produit",
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ex. piment', 'autocomplete': 'off',
-                                      'data-nouveau-produit': ''}),
-    )
+    CHAMP_PRODUIT = 'produit_vendu'
 
     class Meta(BaseOperationForm.Meta):
         fields = ['produit_vendu', 'quantity', 'unit_price', 'operation_date', 'note']
@@ -155,11 +153,10 @@ class VenteForm(BaseOperationForm):
             'produit_vendu': 'Produit',
             'unit_price': 'Prix unitaire (F)',
             'operation_date': 'Date de la vente',
-            'note': 'Commentaire (facultatif)',
+            'note': 'Commentaire',
         }
         widgets = {
             **BaseOperationForm.Meta.widgets,
-            'produit_vendu': forms.Select(attrs={'class': 'form-select'}),
             'quantity': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01',
                                                  'inputmode': 'decimal'}),
             'unit_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01',
@@ -169,20 +166,11 @@ class VenteForm(BaseOperationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['produit_vendu'].required = False
-        self.fields['produit_vendu'].empty_label = 'Choisir un produit'
+        self._preparer_choix_produit()
         self.fields['operation_date'].required = True
 
     def clean(self):
-        cleaned_data = super().clean()
-        produit = cleaned_data.get('produit_vendu')
-        nom = ' '.join((cleaned_data.get('nouveau_produit') or '').split())
-        cleaned_data['nouveau_produit'] = nom
-        if produit and nom:
-            raise forms.ValidationError(
-                "Choisissez un produit de la liste ou tapez un nouveau produit, pas les deux.")
-        if not produit and not nom:
-            self.add_error('produit_vendu', "Choisissez un produit ou tapez le nom d'un nouveau produit.")
+        cleaned_data = self._nettoyer_choix_produit(super().clean())
         if cleaned_data.get('quantity') is None and 'quantity' not in self.errors:
             self.add_error('quantity', 'La quantité est obligatoire.')
         if cleaned_data.get('unit_price') is None and 'unit_price' not in self.errors and not self.prix_inconnu:
@@ -196,11 +184,11 @@ class VenteForm(BaseOperationForm):
         return bool(self.instance.pk and self.instance.is_manual_amount and self.instance.unit_price is None)
 
     def save(self, commit=True):
-        nom = self.cleaned_data.get('nouveau_produit')
-        if nom:
-            self.instance.produit_vendu = produit_par_nom(nom)
-        if not self.instance.label or 'produit_vendu' in self.changed_data or nom:
-            self.instance.label = f"Vente : {self.instance.produit_vendu.nom_affiche}"
+        produit = self._produit_choisi()
+        change = self.cleaned_data.get('creer_produit') or 'produit_vendu' in self.changed_data
+        self.instance.produit_vendu = produit
+        if not self.instance.label or change:
+            self.instance.label = f"Vente : {produit.nom_affiche}"
         self.instance.is_manual_amount = self.instance.unit_price is None
         return super().save(commit=commit)
 
@@ -222,7 +210,7 @@ class ExpenseForm(BaseOperationForm):
             'quantity': 'Quantité (facultatif)',
             'unit_price': 'Prix unitaire (F, facultatif)',
             'operation_date': 'Date de la dépense',
-            'note': 'Note (facultatif)',
+            'note': 'Note',
         }
         widgets = {
             **BaseOperationForm.Meta.widgets,
@@ -237,6 +225,9 @@ class ExpenseForm(BaseOperationForm):
 
         # Catégories de la production utilisables pour une dépense (décision du 21/12/2026).
         self.fields['categorie'].queryset = Categorie.objects.filter(usage_type__in=USAGES_DEPENSE).order_by('nom')
+        self.fields['categorie'].empty_label = 'Choisir une catégorie'
+        self.fields['categorie'].widget.attrs.update({'class': 'form-select js-searchable',
+                                                     'data-search-placeholder': 'Rechercher une catégorie'})
         self.fields['amount'].required = False
         self.fields['operation_date'].required = True
 
@@ -269,48 +260,6 @@ class ExpenseForm(BaseOperationForm):
         return super().save(commit=commit)
 
 
-class StockForm(BaseOperationForm):
-    """Achat de stock : compté en dépense, crée le produit suivi (finance.Produit) à la première saisie."""
-
-    TYPE = 'stock'
-
-    def clean(self):
-
-        cleaned_data = super().clean()
-
-        if cleaned_data.get('quantity') is None:
-            self.add_error('quantity', 'La quantité est obligatoire.')
-
-        if cleaned_data.get('unit_price') is None:
-            self.add_error('unit_price', 'Le prix unitaire est obligatoire.')
-
-        return cleaned_data
-
-    def __init__(self, *args, **kwargs):
-
-        super().__init__(*args, **kwargs)
-
-        self.fields['categorie'].queryset = Categorie.objects.filter(
-            Q(usage_type='stock')
-            |
-            Q(usage_type='both')
-        )
-
-    def save(self, commit=True):
-
-        creation = self.instance.pk is None
-        self.instance.is_manual_amount = False
-        instance = super().save(commit=commit)
-
-        if commit and creation:
-            Produit.objects.create(
-                nom=instance.label,
-                operation_stock=instance,
-            )
-
-        return instance
-
-
 class CategorieForm(forms.ModelForm):
     """Nouvelle catégorie de dépense (menu « Plus », Catégories). Un nom déjà pris, majuscules ignorées, est
     refusé."""
@@ -331,148 +280,3 @@ class CategorieForm(forms.ModelForm):
     def save(self, commit=True):
         self.instance.usage_type = 'depense'
         return super().save(commit=commit)
-
-
-FORMULAIRES_PAR_TYPE = {
-    'revenu': VenteForm,
-    'depense': ExpenseForm,
-    'stock': StockForm,
-}
-
-
-class ProduitForm(forms.ModelForm):
-
-    class Meta:
-
-        model = Produit
-
-        fields = [
-            'quantite_initiale',
-            'quantite_vendue',
-            'quantite_perdue',
-            'quantite_offerte',
-            'note',
-        ]
-
-        widgets = {
-
-            'quantite_initiale': forms.NumberInput(
-                attrs={
-                    'class': 'form-control',
-                    'placeholder': '0'
-                }
-            ),
-
-            'quantite_vendue': forms.NumberInput(
-                attrs={
-                    'class': 'form-control',
-                    'placeholder': '0'
-                }
-            ),
-
-            'quantite_perdue': forms.NumberInput(
-                attrs={
-                    'class': 'form-control',
-                    'placeholder': '0'
-                }
-            ),
-
-            'quantite_offerte': forms.NumberInput(
-                attrs={
-                    'class': 'form-control',
-                    'placeholder': '0'
-                }
-            ),
-
-            'note': forms.Textarea(
-                attrs={
-                    'class': 'form-control',
-                    'rows': 4,
-                }
-            ),
-        }
-        
-    def clean(self):
-
-        cleaned_data = super().clean()
-
-        initiale = (
-            cleaned_data.get(
-                'quantite_initiale'
-            ) or 0
-        )
-
-        vendue = (
-            cleaned_data.get(
-                'quantite_vendue'
-            ) or 0
-        )
-
-        perdue = (
-            cleaned_data.get(
-                'quantite_perdue'
-            ) or 0
-        )
-
-        offerte = (
-            cleaned_data.get(
-                'quantite_offerte'
-            ) or 0
-        )
-
-        total = (
-            vendue
-            + perdue
-            + offerte
-        )
-
-        if total > initiale:
-
-            raise forms.ValidationError(
-                (
-                    'Le total vendu, perdu et offert '
-                    'dépasse la quantité initiale.'
-                )
-            )
-
-        return cleaned_data
-
-class ProductionAgentForm(forms.ModelForm):
-
-    class Meta:
-        model = ProductionAgent
-        fields = [
-            'agent',
-            'quantite_attachee'
-        ]
-        widgets = {
-            'agent': forms.Select(
-                attrs={
-                    'class': 'form-select'
-                }
-            ),
-            'quantite_attachee': forms.NumberInput(
-                attrs={
-                    'class': 'form-control',
-                    'min': 0
-                }
-            ),
-        }
-
-    def __init__(
-        self,
-        *args,
-        superviseur=None,
-        **kwargs
-    ):
-
-        super().__init__(*args, **kwargs)
-
-        if superviseur:
-
-            self.fields['agent'].queryset = (
-                Agent.objects.filter(
-                    superviseur=superviseur,
-                    actif=True
-                )
-            )

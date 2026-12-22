@@ -1,13 +1,12 @@
 from datetime import timedelta
-from django.db.models import Sum, Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
-from finance.models import Categorie, Operation, Produit, ProductionAgent
+from finance.models import Categorie, Operation
 from finance.services import totaux
-from finance.serializers import AgentPerformanceSerializer, CategorieSerializer, OperationDetailSerializer, OperationSerializer, ProduitSerializer
+from finance.serializers import CategorieSerializer, OperationDetailSerializer, OperationSerializer
 
 class DateFilterMixin:
     """
@@ -66,13 +65,6 @@ class DashboardAPIView(DateFilterMixin,APIView):
             'resultat': chiffres['resultat'],
             'nombre_operations':
                 qs.filter(est_annulee=False).count(),
-            'nombre_produits':
-                Produit.objects.count(),
-            'nombre_agents':
-                ProductionAgent.objects
-                .values('agent')
-                .distinct()
-                .count(),
         })
 
 class OperationListAPIView(DateFilterMixin, APIView):
@@ -84,7 +76,7 @@ class OperationListAPIView(DateFilterMixin, APIView):
         if op_type == 'revenu':
             queryset = queryset.filter(operation_type='revenu')
         elif op_type == 'depense':
-            queryset = queryset.filter(operation_type__in=['depense', 'stock'])
+            queryset = queryset.filter(operation_type='depense')
         categorie_id = request.GET.get(
             'categorie'
         )
@@ -130,117 +122,6 @@ class CategorieListAPIView(
                 Categorie.objects.all(),
                 many=True
             )
-        )
-
-        return Response(
-            serializer.data
-        )
-    
-class ProduitListAPIView(DateFilterMixin, APIView):
-    def get(self, request):
-        queryset = Produit.objects.select_related(
-            'operation_stock', 'operation_stock__categorie'
-        ).prefetch_related('contributions__agent').order_by('-operation_stock__operation_date')
-        
-        queryset = self.apply_date_filters(queryset, 'operation_stock__operation_date')
-        return Response(ProduitSerializer(queryset, many=True).data)
-
-
-
-class ProduitDetailAPIView(APIView):
-    def get(self, request, pk):
-        produit = get_object_or_404(
-            Produit.objects.select_related(
-                'operation_stock', 'operation_stock__categorie'
-            ).prefetch_related('contributions__agent'),
-            pk=pk
-        )
-        return Response(ProduitSerializer(produit).data)
-
-
-from django.db.models import (
-    Count,
-    Sum
-)
-
-from rest_framework.views import APIView
-from rest_framework.response import Response
-
-
-class AgentPerformanceAPIView(
-    DateFilterMixin,
-    APIView
-):
-
-    def get(
-        self,
-        request
-    ):
-
-        queryset = self.apply_date_filters(
-            ProductionAgent.objects.select_related(
-                'agent'
-            ),
-            'created_at'
-        )
-
-        data = (
-
-            queryset
-
-            .values(
-                'agent__id',
-                'agent__prenom',
-                'agent__nom'
-            )
-
-            .annotate(
-
-                nombre_interventions=
-                    Count('id'),
-
-                quantite_totale=
-                    Sum(
-                        'quantite_attachee'
-                    )
-            )
-
-            .order_by(
-                '-quantite_totale'
-            )
-        )
-
-        serializer = AgentPerformanceSerializer(
-
-            [
-
-                {
-
-                    'agent_id':
-                        row['agent__id'],
-
-                    'agent_nom':
-                        (
-                            f"{row['agent__prenom']} "
-                            f"{row['agent__nom']}"
-                        ),
-
-                    'nombre_interventions':
-                        row[
-                            'nombre_interventions'
-                        ],
-
-                    'quantite_totale':
-                        row[
-                            'quantite_totale'
-                        ]
-                }
-
-                for row in data
-
-            ],
-
-            many=True
         )
 
         return Response(

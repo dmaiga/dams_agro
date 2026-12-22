@@ -1,12 +1,10 @@
 from django.urls import path
-from finance.views import *
-from finance import views_depenses, views_ventes
 
-
+from finance import views, views_depenses, views_ventes
 
 urlpatterns = [
-
-    path('', operation_list, name='operation_list' ),
+    # Ancienne liste de toutes les opérations : mène à l'historique.
+    path('', views.operation_list, name='operation_list'),
 
     # Ventes (interface téléphone, lot 3.2)
     path('ventes/', views_ventes.vente_list, name='vente_list'),
@@ -22,63 +20,5 @@ urlpatterns = [
     path('depenses/<int:pk>/corriger/', views_depenses.depense_update, name='depense_update'),
     path('depenses/<int:pk>/annuler/', views_depenses.depense_annuler, name='depense_annuler'),
 
-    path(
-        'operations/create/',
-        operation_entry,
-        name='operation_entry'
-    ),
-
-    path(
-        'operations/revenu/create/',
-        revenue_create,
-        name='revenue_create'
-    ),
-
-    path(
-        'operations/depense/create/',
-        expense_create,
-        name='expense_create'
-    ),
-
-    path(
-        'operations/stock/create/',
-        stock_create,
-        name='stock_create'
-    ),
-    path('<int:pk>/',operation_detail,name='operation_detail' ),
-
-    path('<int:pk>/modifier/', operation_update, name='operation_update'),
-
-    path('<int:pk>/annuler/', operation_annuler, name='operation_annuler'),
-
-    path('categories/', category_list, name='category_list' ),
-
-    path(
-        'produits/',
-        product_list,
-        name='product_list'
-    ),
-
-    path(
-        'produits/<int:pk>/',
-        product_detail,
-        name='product_detail'
-    ),
-
-    path(
-        'produits/<int:pk>/update/',
-        product_update,
-        name='product_update'
-    ),
-    path(
-    'produits/<int:produit_id>/production/ajouter/',
-    production_create,
-    name='production_create'
-    ),
-    
-    path(
-        'production/<int:pk>/modifier/',
-        production_update,
-        name='production_update'
-    ),
+    path('categories/', views.category_list, name='category_list'),
 ]

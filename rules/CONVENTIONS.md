@@ -49,6 +49,7 @@ Tenir la vérité du champ (cultures, récoltes, argent du champ) et transmettre
 
 ## Règles promues
 Règles issues du journal d'incidents (3 occurrences, ou première occurrence si sécurité ou perte de données). Chaque règle : énoncé sans date, lien vers l'entrée du journal.
+- Dans un test, une apostrophe écrite en dur dans un gabarit n'est pas échappée : attendre `'`, pas `&#x27;`. Seule une valeur rendue par une variable est échappée. ([journal, test-echappement-html](../docs/JOURNAL_INCIDENTS.md))
 
 ## Hors de ce fichier
 Règles métier et rôles : [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md). Régimes et journaux : skill regles-docs. Historique et état : [ROADMAP.md](../docs/ROADMAP.md) et [JOURNAL_DECISIONS.md](../docs/JOURNAL_DECISIONS.md).

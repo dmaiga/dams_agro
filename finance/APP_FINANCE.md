@@ -2,7 +2,7 @@
 
 ## Rôle
 
-Les opérations du champ : ventes (revenus), dépenses et achats de stock. Une opération a **un seul montant** ;
+Les opérations du champ : ventes (revenus) et dépenses. Pas de stock du champ (décision du 21/12/2026, retiré à l'étape 4). Une opération a **un seul montant** ;
 elle se corrige en la **modifiant** (historique de chaque modification) et s'annule avec un **motif**. Les totaux
 sont de simples sommes des opérations non annulées. Décisions du 21/12/2026 :
 [docs/JOURNAL_DECISIONS.md](../docs/JOURNAL_DECISIONS.md).
@@ -17,7 +17,7 @@ superviseur reçoit `403` même en tapant l'URL).
 | Champ | Type | Notes |
 |---|---|---|
 | `nom` | CharField(100) | unique |
-| `usage_type` | CharField | `depense`, `revenu`, `stock`, `both` (« les deux ») |
+| `usage_type` | CharField | `depense` (défaut) ou `revenu` ; « stock » et « les deux » sont devenus `depense` (migration 0016) |
 | `description` | TextField | blank |
 
 Les formulaires filtrent les catégories selon le type d'opération. Les ventes n'ont en pratique pas de catégorie.
@@ -26,7 +26,7 @@ Les formulaires filtrent les catégories selon le type d'opération. Les ventes 
 
 | Champ | Type | Notes |
 |---|---|---|
-| `operation_type` | CharField | `revenu`, `depense`, `stock` (un achat de stock compte en dépense) |
+| `operation_type` | CharField | `revenu` ou `depense` |
 | `categorie` | FK `Categorie` | null ; obligatoire pour une dépense |
 | `label` | CharField(255) | libellé ; pour une vente : « Vente : <produit> », donné à la saisie et quand le produit change |
 | `produit_vendu` | FK `cessions.ProduitAgricole` | null, `PROTECT` ; vente seulement : liste unique des produits du champ, la même que pour les envois |
@@ -48,12 +48,12 @@ Une ligne par modification ou annulation (le produit y est écrit par son `nom_a
 `motif`, `date_action`. `changements` : (champ, avant, après) lisibles pour l'écran (« 10 500 », type « dépense »),
 sans les valeurs inchangées que gardaient les lignes de la reprise de l'étape 2.
 
-### `Produit`, `ProductionAgent`
+### Stock et répartition : retirés
 
-Produit suivi né d'une opération de stock, et répartition de sa production entre agents. **Jamais utilisés en
-production au 21/12/2026** (aucune opération de stock) : à revoir à l'étape 4 de la feuille de route. Les quantités
-sont des entiers ; `stock_restant` ignore les quantités offertes et `production_est_equilibree` lit un attribut
-inexistant (défauts connus, voir l'audit du 18/12/2026).
+`Produit` (produit suivi né d'une opération de stock), `ProductionAgent` (répartition de sa production entre agents)
+et les opérations de stock ont été supprimés le 22/12/2026 (migration 0016) : jamais utilisés en production (aucune
+ligne), pas de stock du champ (décision du 21/12/2026). La migration refuse de s'appliquer s'il reste une opération
+de stock. `dams` ne lit plus `/api/produits/` ni `/api/agents/` (pages retirées de `analyse_champ` le même jour).
 
 ### `ParametreFinancier` (singleton, `pk=1`)
 
@@ -66,13 +66,12 @@ dans l'admin Django par le seul superadministrateur, jamais affiché au responsa
 - **Vente** (`VenteForm`) : produit, quantité, prix unitaire, date, commentaire (voir « Ventes » ci-dessous).
 - **Dépense** (`ExpenseForm`) : catégorie et **montant** ; quantité et prix unitaire facultatifs (s'ils sont donnés
   ensemble, le montant vaut leur produit).
-- **Achat de stock** (`StockForm`) : quantité × prix ; crée le `Produit` à la première saisie seulement.
-- **Modifier** (`operation_update`, `/finance/<pk>/modifier/`) : même formulaire que la saisie, plus un motif
-  facultatif. `modifier_operation` enregistre et trace l'avant et l'après des seuls champs changés ; rien n'est
+- **Modifier** (`vente_update`, `depense_update`) : même formulaire que la saisie, plus un motif **obligatoire**
+  (« Pourquoi cette correction ? », décision du 22/12/2026). `modifier_operation` enregistre et trace l'avant et l'après des seuls champs changés ; rien n'est
   tracé si rien ne change. Le type ne change pas : une opération du mauvais type s'annule et se ressaisit.
-- **Annuler** (`operation_annuler`, POST `/finance/<pk>/annuler/`) : motif obligatoire.
-- **Totaux** (`services.totaux`) : revenus, dépenses (dont stock) et résultat, opérations annulées exclues. La liste
-  web et `/api/dashboard/` utilisent la même fonction.
+- **Annuler** (`vente_annuler`, `depense_annuler`, POST) : motif obligatoire.
+- **Totaux** (`services.totaux`) : revenus, dépenses et résultat, opérations annulées exclues. L'accueil du
+  responsable financier et `/api/dashboard/` utilisent la même fonction.
 
 ## Ventes (interface téléphone, lot 3.2 ; `views_ventes.py`)
 
@@ -84,12 +83,14 @@ nouveau produit possible, pas d'unité affichée, pas de contrôle de stock.
   commentaire), filtre par mois (`?mois=2026-12`), 20 par page, total des ventes non annulées du filtre. Pastilles :
   Enregistrée, Corrigée (au moins une modification, hors reprise du produit), Prix à vérifier (prix unitaire
   inconnu), Produit à préciser, Annulée.
-- **Nouvelle vente** `vente_create` : `VenteForm`. Produit de la liste (`cessions.ProduitAgricole`, boutons) ou
-  nouveau produit tapé (`cessions.services.produit_par_nom` : un nom déjà connu, majuscules ignorées, reprend le
-  produit existant ; sinon il est créé, unité `unité`). Quantité et prix obligatoires et positifs ; montant
+- **Nouvelle vente** `vente_create` : `VenteForm` (`cessions.forms.ChoixProduitMixin`). Produit de la liste
+  (`cessions.ProduitAgricole`), dans une liste déroulante avec recherche ; ou interrupteur « Nouveau produit », qui
+  masque la liste et montre le nom à taper (`cessions.services.produit_par_nom` : un nom déjà connu, majuscules
+  ignorées, reprend le produit existant ; sinon il est créé, unité `unité`). L'interrupteur décide, jamais les deux.
+  Commentaire derrière un interrupteur « Ajouter un commentaire » (décision du 22/12/2026). Quantité et prix obligatoires et positifs ; montant
   = quantité × prix, affiché pendant la saisie (`static/finance/vente.js`).
 - **Détail** `vente_detail` : valeurs, historique lisible, correction, annulation avec motif (`vente_annuler`).
-- **Correction** `vente_update` : même formulaire plus un motif ; `modifier_operation` trace l'avant et l'après,
+- **Correction** `vente_update` : même formulaire plus un motif obligatoire ; `modifier_operation` trace l'avant et l'après,
   produit compris. Une vente reprise au montant seul (prix unitaire inconnu, n° 73) garde son montant tant
   qu'aucun prix n'est donné.
 - Les anciennes adresses d'une vente (`revenue_create`, `operation_detail`, `operation_update`) mènent à ces écrans.
@@ -99,12 +100,12 @@ nouveau produit possible, pas d'unité affichée, pas de contrôle de stock.
 Décision du 21/12/2026 : la dépense se saisit sur un écran (catégorie, libellé, montant, date, note), avec les
 catégories de la production.
 
-- **Liste** `depense_list` (`/finance/depenses/`) : `services.depenses()` (dépenses et achats de stock saisis au
+- **Liste** `depense_list` (`/finance/depenses/`) : `services.depenses()` (dépenses saisies au
   champ, annulées comprises et barrées) ; recherche (`?q=`, libellé, catégorie, note), filtres par mois
   (`?mois=`) et par catégorie (`?categorie=`), 20 par page, total du filtre. Pastilles : Enregistrée, Corrigée,
   Annulée.
-- **Nouvelle dépense** `depense_create` : `ExpenseForm`. Catégorie en boutons, parmi celles de la production
-  (`forms.USAGES_DEPENSE` : `depense` et `both`). Quantité et prix unitaire repliés, facultatifs : donnés
+- **Nouvelle dépense** `depense_create` : `ExpenseForm`. Catégorie dans une liste déroulante avec recherche, parmi
+  celles de la production (`forms.USAGES_DEPENSE` : `depense`) ; note derrière un interrupteur. Quantité et prix unitaire repliés, facultatifs : donnés
   ensemble, ils calculent le montant, alors non modifiable (`static/finance/depense.js`).
 - **Détail** `depense_detail`, **correction** `depense_update` (motif, historique), **annulation**
   `depense_annuler`. Morceaux communs avec la vente : `_historique.html`, `_annuler.html`.
@@ -115,7 +116,7 @@ catégories de la production.
 
 Catégories proposées pour une dépense, avec leur nombre d'opérations, et ajout d'une nouvelle (`CategorieForm` :
 nom nettoyé avec une majuscule, refusé s'il existe déjà sans tenir compte des majuscules, usage `depense`). Les
-autres (revenus, stock) sont listées à part jusqu'au tri de l'étape 4.
+catégories de revenus sont listées à part (aucune vente n'en a).
 
 ## Reprise des ventes en texte libre (migrations 0014 et 0015)
 
@@ -148,7 +149,6 @@ Sans authentification aujourd'hui (à protéger : feuille de route, socle).
 | `revenus`, `depenses` | sommes des opérations non annulées de la période (nombres) |
 | `solde`, `resultat` | revenus − dépenses ; **sans** l'ajustement interne |
 | `nombre_operations` | opérations non annulées de la période |
-| `nombre_produits`, `nombre_agents` | produits suivis, agents distincts avec production |
 
 ### `GET /api/operations/` (filtres de période, `type`, `categorie`) et `GET /api/operations/<pk>/`
 
@@ -159,8 +159,7 @@ annulées sont dans la liste, marquées.
 
 ### Autres
 
-`GET /api/categories/`, `GET /api/produits/`, `GET /api/produits/<pk>/`, `GET /api/agents/` (performances des
-agents).
+`GET /api/categories/`. `/api/produits/` et `/api/agents/` n'existent plus (22/12/2026).
 
 ## Tests
 

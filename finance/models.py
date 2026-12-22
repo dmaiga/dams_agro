@@ -4,15 +4,14 @@ from django.db import models
 
 from django.conf import settings
 
-from users.models import Agent
 
 class Categorie(models.Model):
 
+    # Une catégorie sert aux dépenses (celles de la production) ou aux revenus ; « stock » et « les deux » ont
+    # disparu avec le stock du champ (décision du 21/12/2026).
     TYPE_CHOICES = (
         ('depense', 'Dépense'),
         ('revenu', 'Revenu'),
-        ('stock', 'Stock'),
-        ('both', 'Les deux'),
     )
 
     nom = models.CharField(
@@ -23,7 +22,7 @@ class Categorie(models.Model):
     usage_type = models.CharField(
         max_length=20,
         choices=TYPE_CHOICES,
-        default='both'
+        default='depense'
     )
 
     description = models.TextField(
@@ -93,8 +92,6 @@ class Operation(models.Model):
         ('', 'Sélectionner un type'),
         ('revenu', 'Revenu'),
         ('depense', 'Dépense'),
-        ('stock', 'Stock'),
-
     )
 
     operation_type = models.CharField(
@@ -307,92 +304,3 @@ class HistoriqueOperation(models.Model):
 
         return [(cle, lisible(cle, self.avant.get(cle)), lisible(cle, self.apres.get(cle)))
                 for cle in cles if self.avant.get(cle) != self.apres.get(cle)]
-
-
-class Produit(models.Model):
-    nom = models.CharField(
-        max_length=150
-    )
-    operation_stock = models.OneToOneField(
-        Operation,
-        on_delete=models.CASCADE,
-        related_name='produit'
-    )
-    quantite_initiale = models.PositiveIntegerField(
-        default=0
-    )
-    quantite_vendue = models.PositiveIntegerField(
-        default=0
-    )
-    quantite_perdue = models.PositiveIntegerField(
-        default=0
-    )
-    quantite_offerte = models.PositiveIntegerField(
-        default=0
-    )
-    note = models.TextField(
-        blank=True
-    )    
-    created_at = models.DateTimeField(
-        auto_now_add=True
-    )
-
-    @property
-    def stock_restant(self):
-
-        return (
-            self.quantite_initiale
-            - self.quantite_vendue
-            - self.quantite_perdue
-        )
-
-    @property
-    def quantite_attachee_totale(self):
-    
-        return sum(
-            contribution.quantite_attachee
-            for contribution in self.contributions.all()
-        )
-    
-    @property
-    def production_est_equilibree(self):
-    
-        return (
-            self.quantite_attachee_totale
-            ==
-            self.quantite_theorique
-        )
-
-    @property
-    def quantite_attendue_agents(self):
-
-        return ( 
-              self.quantite_vendue
-            + self.quantite_offerte    
-        )
-
-    def __str__(self):
-
-        return self.nom
-    
-class ProductionAgent(models.Model):
-    produit = models.ForeignKey(
-        Produit,
-        on_delete=models.CASCADE,
-        related_name='contributions'
-    )
-    agent = models.ForeignKey(
-        Agent,
-        on_delete=models.CASCADE,
-        related_name='productions'
-    )
-    quantite_attachee = models.PositiveIntegerField()
-    created_at = models.DateTimeField(
-        auto_now_add=True
-    )
-
-    def __str__(self):
-        return (
-            f"{self.agent} - "
-            f"{self.quantite_attachee}"
-        )

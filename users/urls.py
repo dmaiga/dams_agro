@@ -32,4 +32,5 @@ urlpatterns = [
     views.agent_update,
     name='agent_update'
 ),
+    path('agents/<int:pk>/activer/', views.agent_activer, name='agent_activer'),
 ]

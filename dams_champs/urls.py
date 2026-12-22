@@ -75,20 +75,6 @@ urlpatterns = [
         CategorieListAPIView.as_view(),
         name='api_categories'
     ),
-    path(
-        'api/produits/',
-        ProduitListAPIView.as_view()
-    ),
-
-    path(
-        'api/produits/<int:pk>/',
-        ProduitDetailAPIView.as_view()
-    ),
-
-    path(
-        'api/agents/',
-        AgentPerformanceAPIView.as_view()
-    ),
     
     path(
         "api/rapports/",

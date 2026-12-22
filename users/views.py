@@ -7,6 +7,7 @@ from django.shortcuts import (
 
 from django.contrib import messages
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from interface.services.liste import paginer
 from users.acces import technique_requise
@@ -89,3 +90,16 @@ def agent_update(request, pk):
         messages.success(request, f"{agent} est modifié.")
         return redirect('agent_list')
     return render(request, 'users/agents/agent_form.html', {'form': form, 'agent': agent})
+
+
+@technique_requise
+@require_POST
+def agent_activer(request, pk):
+    """Désactiver (`actif=0`) ou réactiver (`actif=1`) un agent. Un agent désactivé reste dans l'historique des
+    rapports mais ne se propose plus ; la page demande confirmation avant de désactiver."""
+    agent = get_object_or_404(Agent, pk=pk, superviseur=request.user)
+    agent.actif = request.POST.get('actif') == '1'
+    agent.save(update_fields=['actif'])
+    messages.success(request, f"{agent} est réactivé." if agent.actif
+                     else f"{agent} est désactivé : il ne se propose plus dans les rapports.")
+    return redirect('agent_update', pk=agent.pk)

@@ -7,7 +7,7 @@ Constats et détails : [audit du 18/12/2026](audits/AUDIT_2026-12-18.md). Décis
 Ordre de traitement : chaque étape se termine (code, tests, documentation des deux dépôts) avant la suivante. Une case « décision » se tranche avec le propriétaire avant de coder.
 
 ## En cours
-Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 (interface téléphone) terminée le 22/12/2026, lots 3.0 à 3.3. Prochain : étape 4, élaguer (d'abord la décision sur les engagements). Base locale migrée le 22/12/2026 (`finance` 0011 à 0015, `cessions` 0003 et 0004 ; sauvegarde `db_avant_migration_2026-12-22.sqlite3`) : 178 opérations, ventes 1 027 100, dépenses 1 133 200, 65 ventes reliées à 7 produits ; la même suite reste à appliquer à la base de production.
+Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 (interface téléphone) terminée le 22/12/2026, lots 3.0 à 3.3. Étape 4 terminée le 22/12/2026 (engagements gardés tels quels). Reste : le socle, au fil de l'eau. Base locale migrée le 22/12/2026 (`finance` 0011 à 0016, `cessions` 0003 et 0004 ; sauvegardes `db_avant_migration_2026-12-22.sqlite3` et `db_avant_etape4_2026-12-22.sqlite3`) : ventes 1 027 100 (65 ventes reliées à 7 produits), dépenses 1 133 200 au moment de la migration ; la même suite reste à appliquer à la base de production, avant de déployer `dams` (pages Produits et Agents retirées).
 
 ## Étape 1 — Cession informative (relie les deux applications)
 - [x] `dams` : lots de « Champ DAMS » (société du groupe) hors dettes, lots à payer, factures attendues et signaux ; paiement refusé ; prix gardé pour la marge
@@ -41,10 +41,11 @@ Sans la partie cultures, sans unité affichée, sans stock ni répartition entre
 - [x] 3.3 Reste du financier (3 j) : dépense sur un écran avec les catégories de la production, envois (reprise de l'étape 1), historique, accueil (solde avec l'ajustement, « À faire »), menu « Plus » ; liste et correction des dépenses, catégories (ajout), changement du mot de passe
 
 ## Étape 4 — Élaguer
-- [ ] Décision : sort des engagements et remboursements (reportée le 21/12/2026 ; en attendant, dépense « Engagé pour CHAMP » dans `dams`)
-- [ ] Retirer ce qui ne sert pas, après l'étape 3 : opérations de stock, `finance.Produit` et répartition par agent (`ProductionAgent`), jamais utilisés en production (pas de stock du champ, décision du 21/12/2026) ; catégories « les deux » et « stock » ; anciens écrans Bootstrap (dont la liste de toutes les opérations, `/finance/`, encore page d'un compte sans rôle)
+- [x] Décision : engagements et remboursements gardés tels quels, sans écran dans l'interface téléphone ; `dams` s'en sert encore (22/12/2026)
+- [x] Retirer ce qui ne sert pas, après l'étape 3 : opérations de stock, `finance.Produit` et répartition par agent (`ProductionAgent`), jamais utilisés en production (pas de stock du champ, décision du 21/12/2026) ; catégories « les deux » et « stock » ; anciens écrans Bootstrap de la finance (`/finance/` mène à l'historique ; un compte sans rôle a sa page) ; pages Produits et Agents de `analyse_champ` dans `dams` (autorisé le 22/12/2026). Fait le 22/12/2026, migration `finance` 0016
 - [x] Page de connexion dans l'interface téléphone (thème Antarès, comme la page de connexion de `dams`), à la place de l'ancien gabarit Bootstrap (`users/templates/base_auth.html`, retiré) ; retour à la page demandée après connexion (demande du 22/12/2026)
-- [ ] App `cultures` : hors périmètre (décision du 21/12/2026), code et données gardés tant que `dams` lit `/api/cultures/`
+- [x] App `cultures` : hors périmètre (décision du 21/12/2026), code et données gardés tant que `dams` lit `/api/cultures/`
+- [x] Retouches des formulaires (22/12/2026) : listes déroulantes avec recherche, interrupteurs (nouveau produit, commentaire, note, problème), motif obligatoire des corrections, prix de cession conseillé, rapport en 3 étapes sans résultat, agent créé avec prénom, nom, téléphone et désactivation confirmée, œil sur tous les mots de passe
 
 ## Socle (en parallèle, au fil de l'eau)
 - [ ] Endpoints `/api/` en lecture authentifiés par clé

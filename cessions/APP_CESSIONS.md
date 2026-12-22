@@ -17,7 +17,7 @@ Dans les gabarits, on parle d'« envoi » : le mot « cession » reste dans le c
 ### `ProduitAgricole`
 
 Liste unique des produits du champ : ceux qu'on envoie et ceux qu'on vend (`finance.Operation.produit_vendu`,
-lot 3.2). Sans lien avec `finance.Produit` ni avec `cultures`.
+lot 3.2). Sans lien avec `cultures`.
 
 | Champ | Type | Notes |
 |---|---|---|
@@ -89,19 +89,24 @@ reçoit `403`, même en tapant l'URL).
 
 ## Interface téléphone (lot 3.3)
 
-Gabarit `base_operations.html`, d'après les maquettes « Agro, responsable financier » (sans le stock).
+Gabarit `base_operations.html`, d'après les maquettes « Agro, responsable financier » (sans le stock ; retouches du 22/12/2026).
 
 | URL | Vue | Rôle |
 |---|---|---|
 | `/cessions/` | `cession_list` | Liste : recherche (`?q=`, produit, erreur), onglets Tous, En échec (et en attente), Partis, Annulés (`?etat=`), 20 par page ; « Renvoyer » sur la carte d'un envoi non parti |
-| `/cessions/creer/` | `cession_create` | Envoi sur un écran : produit (boutons) ou nouveau produit avec son unité, quantité, prix de cession (pour information), date. `?depuis=<pk>` reprend un envoi annulé, date comprise. Mène au détail |
+| `/cessions/creer/` | `cession_create` | Envoi sur un écran : produit dans une liste déroulante avec recherche, ou interrupteur « Nouveau produit » (nom et unité, la liste est masquée), quantité, prix de cession (pour information), date. `?depuis=<pk>` reprend un envoi annulé, date comprise. Mène au détail |
 | `/cessions/<pk>/` | `cession_detail` | Valeurs, état, raison de l'échec ; Renvoyer, « Annuler puis renvoyer », Annuler ; « Refaire cet envoi » une fois annulé |
 | `/cessions/<pk>/renvoyer/` | `cession_renvoyer` | POST, envoi `locale` ou `echec` ; mène au détail |
 | `/cessions/<pk>/annuler/` | `cession_annuler` | POST ; avec `refaire`, rouvre l'envoi (`cession_create?depuis=`) une fois annulé |
 
 Quantités affichées avec leur unité, au pluriel à partir de 2 sauf « kg » (`ProduitAgricole.quantite_avec_unite`,
 balise `{% quantite_unite produit quantite %}`) : « 10 unités », « 16 kg ». Le choix « produit de la liste ou
-nouveau produit » est partagé avec la vente (`interface/static/interface/choix-produit.js`).
+nouveau produit » est partagé avec la vente : `forms.ChoixProduitMixin` et `interface/_choix_produit.html`.
+
+Prix de cession : aide courte (« Environ 2 000 F de moins que votre prix de vente habituel. Pour information : ni
+vente, ni dette. ») ; au choix d'un produit, `static/cessions/envoi.js` affiche son dernier prix de vente et le prix
+conseillé (2 000 F de moins), d'après `finance.services.prix_de_vente_habituels` (dernière vente non annulée). Le
+prix n'est pas rempli à la place de l'utilisateur.
 
 ## API REST (lecture, consommée par `dams`)
 

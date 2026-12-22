@@ -61,12 +61,28 @@ class AgentsTests(TestCase):
         self.assertEqual(reponse.status_code, 200)
         self.assertFalse(Agent.objects.exists())
 
-    def test_modification_et_mise_en_inactif(self):
+    def test_modification_garde_l_agent_actif(self):
         agent = self._agent('Mariam', 'Coulibaly')
         self.client.post(reverse('agent_update', args=[agent.pk]),
-                         {'prenom': 'Mariam', 'nom': 'Coulibaly', 'telephone': '66451290', 'note': 'Maïs'})
+                         {'prenom': 'Mariam', 'nom': 'Coulibaly', 'telephone': '66451290'})
         agent.refresh_from_db()
-        self.assertEqual((agent.telephone, agent.actif, agent.note), ('66451290', False, 'Maïs'))
+        self.assertEqual((agent.telephone, agent.actif), ('66451290', True))
+
+    def test_desactiver_puis_reactiver(self):
+        agent = self._agent('Mariam', 'Coulibaly')
+        reponse = self.client.post(reverse('agent_activer', args=[agent.pk]), {'actif': '0'})
+        self.assertRedirects(reponse, reverse('agent_update', args=[agent.pk]))
+        agent.refresh_from_db()
+        self.assertFalse(agent.actif)
+        self.assertContains(self.client.get(reverse('agent_update', args=[agent.pk])), "Réactiver l'agent")
+        self.client.post(reverse('agent_activer', args=[agent.pk]), {'actif': '1'})
+        agent.refresh_from_db()
+        self.assertTrue(agent.actif)
+
+    def test_desactiver_l_agent_d_un_autre_superviseur_introuvable(self):
+        autre = self._agent('Autre', 'Y', superviseur=_user('70000009'))
+        self.assertEqual(self.client.post(reverse('agent_activer', args=[autre.pk]), {'actif': '0'}).status_code, 404)
+        self.assertEqual(self.client.get(reverse('agent_activer', args=[autre.pk])).status_code, 405)
 
 
 class ConnexionTests(TestCase):

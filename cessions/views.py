@@ -7,8 +7,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from cessions.forms import CessionForm
-from cessions.models import Cession, ProduitAgricole
+from cessions.models import Cession
 from cessions.services import annuler_cession, transmettre_cession
+from finance.services import prix_de_vente_habituels
 from finance.views import finance_requise
 from interface.services.liste import paginer
 
@@ -74,10 +75,7 @@ def cession_create(request):
             initial.update({'produit': depuis.produit_id, 'quantite': depuis.quantite,
                             'prix_cession': depuis.prix_cession, 'date_cession': depuis.date_cession})
         form = CessionForm(initial=initial)
-    return render(request, 'cessions/form.html', {
-        'form': form,
-        'produits': ProduitAgricole.objects.order_by('nom'),
-    })
+    return render(request, 'cessions/form.html', {'form': form, 'prix_habituels': prix_de_vente_habituels()})
 
 
 @finance_requise

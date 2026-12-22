@@ -1,7 +1,7 @@
 {% extends "base_operations.html" %}
 {% load interface %}
-{# Vente sur un seul écran (décision du 21/12/2026) : produit, quantité, prix unitaire, date, commentaire. #}
-{# Sert aussi à la corriger (`vente` fourni) : le motif est alors demandé et l'historique garde l'avant.   #}
+{# Vente sur un seul écran (décision du 21/12/2026) : produit, quantité, prix unitaire, date ; commentaire facultatif. #}
+{# Sert aussi à la corriger (`vente` fourni) : le motif est alors obligatoire et l'historique garde l'avant.          #}
 
 {% block title %}{% if vente %}Corriger une vente{% else %}Nouvelle vente{% endif %} – DAMS Agro{% endblock %}
 {% block retour %}{% if vente %}{% url 'vente_detail' vente.pk as url_retour %}{% else %}{% url 'vente_list' as url_retour %}{% endif %}{% include 'interface/_retour.html' with url=url_retour %}{% endblock %}
@@ -13,35 +13,20 @@
     {% csrf_token %}
     {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}
 
-    <fieldset class="mb-4" data-choix-produit>
-        <legend class="ops-libelle">Produit</legend>
-        {% if produits %}
-        <div class="flex flex-wrap gap-1.5 mb-3">
-            {% for produit in produits %}
-            <label>
-                <input type="radio" name="{{ form.produit_vendu.html_name }}" value="{{ produit.pk }}" class="peer sr-only" data-produit
-                       {% if form.produit_vendu.value|stringformat:"s" == produit.pk|stringformat:"s" %}checked{% endif %}>
-                <span class="ops-onglet cursor-pointer peer-checked:bg-[#005a7d] peer-checked:border-[#005a7d] peer-checked:text-white
-                             peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0075a1]">{{ produit.nom_affiche }}</span>
-            </label>
-            {% endfor %}
-        </div>
-        {% endif %}
-        {% if form.produit_vendu.errors %}<ul class="errorlist mb-2">{% for e in form.produit_vendu.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-        <label for="{{ form.nouveau_produit.id_for_label }}" class="ops-aide block mb-1">{% if produits %}Pas dans la liste ? Tapez un nouveau produit{% else %}Nom du produit{% endif %}</label>
-        {{ form.nouveau_produit }}
-        {% if form.nouveau_produit.errors %}<ul class="errorlist">{% for e in form.nouveau_produit.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-    </fieldset>
+    {% include 'interface/_choix_produit.html' with champ=form.produit_vendu %}
 
     <div class="grid grid-cols-2 gap-3">
         {% include 'interface/_champ.html' with champ=form.quantity %}
         {% include 'interface/_champ.html' with champ=form.unit_price %}
     </div>
-    <p class="ops-carte !bg-[#eaf3f6] !border-0 !py-3 mb-4 text-[15px]" hidden data-vente-montant></p>
+    <p class="ops-carte !bg-[#eaf3f6] !border-0 !py-3 mb-4 text-[15px] font-semibold" hidden data-vente-montant></p>
     {% if form.prix_inconnu %}<p class="ops-aide -mt-2 mb-4">Prix unitaire inconnu : le montant de {{ vente.amount|floatformat:0 }} F est gardé tant qu'aucun prix n'est donné.</p>{% endif %}
 
     {% include 'interface/_champ.html' with champ=form.operation_date %}
-    {% include 'interface/_champ.html' with champ=form.note %}
+
+    {% include 'interface/_interrupteur.html' with nom='avec_commentaire' libelle='Ajouter un commentaire' coche=form.note.value montrer='#bloc-commentaire' vider=True %}
+    <div id="bloc-commentaire">{% include 'interface/_champ.html' with champ=form.note %}</div>
+
     {% if vente %}{% include 'interface/_champ.html' with champ=form.motif %}{% endif %}
 
     <button type="submit" class="ops-bouton-principal w-full">{% if vente %}Corriger la vente{% else %}Enregistrer la vente{% endif %}</button>
@@ -50,6 +35,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static_v 'interface/choix-produit.js' %}" defer></script>
 <script src="{% static_v 'finance/vente.js' %}" defer></script>
 {% endblock %}

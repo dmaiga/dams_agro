@@ -28,7 +28,7 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
   - financier : solde du champ (revenus − dépenses + ajustement interne, sans le détailler ; décision du 21/12/2026),
     argent entré et sorti, « À faire » (envois en échec), actions rapides Vente, Dépense, Envoi ;
   - technique : « À faire » (rapport du jour à écrire, ou fait), actions rapides ;
-  - autre compte : renvoyé vers la liste des opérations.
+  - autre compte (sans rôle) : page « Votre compte n'a pas encore de rôle », avec la déconnexion.
 - **PWA** `views_pwa.py` : manifeste (`/manifest.webmanifest`), service worker à la racine (`/sw.js`), page
   « hors ligne » (`/hors-ligne/`). Publiques, sans donnée. Seule la coque (`COQUE` : CSS, police, icônes, scripts) est
   en cache ; **jamais une page avec des données** (téléphones partagés). La version du cache est l'empreinte de la
@@ -39,7 +39,14 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
   suivie d'une empreinte du contenu), `{% quantite_unite produit quantite %}` (« 10 unités »).
 - **Scripts** (`static/interface/`, repris de `dams`) : `pwa.js`, `envoi-en-cours.js` (« En cours… » sur tout
   formulaire POST, pas de double envoi), `voir-plus.js` (`data-voir-plus="10"` et `.js-item`),
-  `voir-mot-de-passe.js` (œil sur chaque champ mot de passe).
+  `voir-mot-de-passe.js` (œil sur chaque champ mot de passe, toutes les pages), `searchable-select.js` (liste
+  déroulante avec recherche : `<select class="js-searchable" data-search-placeholder="…">`). Propre à DAMS Agro :
+  `interrupteur.js` (`interface/_interrupteur.html` : un interrupteur montre `data-montrer`, cache `data-cacher`, et
+  avec `data-vider` vide les champs qu'il montrait quand on le coupe). Tous chargés par `base_operations.html` et dans
+  la coque de la PWA.
+- **Formulaires** : liste déroulante avec recherche plutôt qu'une rangée de boutons ; ce qui est facultatif (nouveau
+  produit, commentaire, note, problème) derrière un interrupteur, pour rester sur l'essentiel (décisions du
+  22/12/2026). Choix du produit commun à la vente et à l'envoi : `interface/_choix_produit.html`.
 - **Connexion** `users/login.html` : page autonome (sans `base_operations.html`, sans menu), même tête et même
   thème ; voir `users/APP_USER.md`.
 
@@ -52,14 +59,16 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
 - **Lot 3.2, ventes** (`finance/APP_FINANCE.md`).
 - **Lot 3.3, reste du financier** : dépenses et catégories (`finance/APP_FINANCE.md`), envois
   (`cessions/APP_CESSIONS.md`), historique, mot de passe, menu « Plus ». Communs ajoutés :
-  `static/interface/choix-produit.js` (produit de la liste ou nouveau, pas les deux), `services/liste.mois_demande`.
+  `services/liste.mois_demande`.
 - **Historique** `views.historique` (`/historique/`, responsable financier ; `services/historique.py`) : ventes et
   dépenses saisies, leurs corrections (ce qui a changé, avant → après, motif) et annulations, envois (en échec,
   annulés), du plus récent au plus ancien ; onglets Tout, Ventes, Dépenses, Envois (`?genre=`), recherche, 20 par
   page. Chaque ligne montre les valeurs de son moment : l'état d'origine se retrouve en remontant les « avant » de
   l'historique. La reprise du produit des anciennes ventes et les opérations d'engagement n'y figurent pas.
-- Restent sur l'ancien gabarit, jusqu'à l'étape 4 : la liste de toutes les opérations (`/finance/`, hors menu ;
-  page d'un compte sans rôle), le stock et la répartition entre agents.
+- **Étape 4** : page de connexion (`users/login.html`), page d'un compte sans rôle (`interface/sans_role.html`). Les
+  anciens écrans Bootstrap de la finance (liste de toutes les opérations, stock, produits, répartition) sont
+  retirés ; `/finance/` mène à l'historique. Seuls les écrans des cultures (hors périmètre) et des engagements (gardés
+  tels quels) restent sur l'ancien gabarit `users/templates/base.html`, hors du menu.
 
 ## Styles
 

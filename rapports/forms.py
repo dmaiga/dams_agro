@@ -16,13 +16,12 @@ class RapportJournalierForm(forms.ModelForm):
 
     class Meta:
         model = RapportJournalier
-        fields = ('date', 'activite_realisee', 'probleme', 'solution', 'resultat_obtenu')
+        fields = ('date', 'activite_realisee', 'probleme', 'solution')
         labels = {
             'date': 'Date des travaux',
             'activite_realisee': 'Activité réalisée',
-            'probleme': 'Problème rencontré (facultatif)',
-            'solution': 'Solution apportée (facultatif)',
-            'resultat_obtenu': 'Résultat obtenu (facultatif)',
+            'probleme': 'Problème rencontré',
+            'solution': 'Solution apportée',
         }
         error_messages = {
             'activite_realisee': {'required': "Écrivez l'activité réalisée pour continuer."},
@@ -33,7 +32,6 @@ class RapportJournalierForm(forms.ModelForm):
             'activite_realisee': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
             'probleme': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'solution': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'resultat_obtenu': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
         }
 
     def __init__(self, *args, **kwargs):
