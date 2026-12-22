@@ -5,8 +5,10 @@ Application Django interne de la société de production (le champ) : cultures e
 ## Installer et lancer
 - Prérequis : Python 3.12 ou plus récent, dépendances de `requirements.txt` (Django 5.2). Node seulement pour reconstruire le CSS (`theme/`, voir `interface/APP_INTERFACE.md`).
 - Configuration dans `.env` à la racine, à créer en copiant `.env.example` (modèle commenté) : `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DAMS_DISTRIBUTION_API_KEY`, `DAMS_DISTRIBUTION_CESSIONS_URL`, `DAMS_DISTRIBUTION_OUTBOUND_API_KEY`, `SQLITE_PATH` (facultatif). Sans `SECRET_KEY` (50 caractères au moins), l'application refuse de démarrer hors développement (`DEBUG=True`). Les deux clés doivent valoir celles du `.env` de `dams` (`DAMS_DISTRIBUTION_API_KEY` et `DAMS_CHAMPS_API_KEY`).
-- Lancement local : `python manage.py migrate` puis `python manage.py runserver`.
+- Lancement local : `python manage.py migrate` puis `python manage.py runserver 127.0.0.1:8001` (`dams` sur le port 8000).
 - Tests : `python manage.py test`.
+- Contrôles avant commit et push : `python scripts/ci_locale.py` (lint, migrations, contrat de l'API, tests ; `--rapide` sans les tests). Activer les crochets une fois par poste : `git config core.hooksPath .githooks` (pre-commit : rapide ; pre-push : tout).
+- Après un changement de l'API : `python manage.py spectacular --file docs/api/openapi.yaml`, puis répercuter dans `dams`.
 - Styles de l'interface téléphone : `cd theme`, `npm install` une fois, puis `npm run build` après un changement de classes dans un gabarit (le CSS construit est versionné ; le serveur n'a pas besoin de Node).
 
 ## Quel document ouvrir
@@ -25,4 +27,4 @@ Application Django interne de la société de production (le champ) : cultures e
 ## Correspondance avec le skill
 - Arborescence du skill, niveau léger, avec un dossier `docs/audits/` en plus (rapports figés et datés).
 - Les `APP_<NOM>.md` existants sont gardés à leur place et tiennent le rôle des documents de module.
-- Les contrats d'API avec `dams` sont tenus dans le dépôt `dams` (`docs/api/`), pas recopiés ici.
+- Les contrats d'API avec `dams` sont tenus dans le dépôt `dams` (`docs/api/`) ; l'API de `dams_agro` (`/api/v1/`) est décrite par son schéma OpenAPI généré, `docs/api/openapi.yaml` (servi aussi par `/api/v1/schema/`, avec la clé).

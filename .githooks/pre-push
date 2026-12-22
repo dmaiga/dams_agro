@@ -1,0 +1,7 @@
+#!/bin/sh
+# Avant chaque push : tous les contrôles, tests compris (scripts/ci_locale.py). Un échec bloque le push.
+racine="$(git rev-parse --show-toplevel)"
+if [ -x "$racine/venv/Scripts/python.exe" ]; then python="$racine/venv/Scripts/python.exe"
+elif [ -x "$racine/venv/bin/python" ]; then python="$racine/venv/bin/python"
+else python="python"; fi
+exec "$python" "$racine/scripts/ci_locale.py"
