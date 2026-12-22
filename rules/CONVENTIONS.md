@@ -6,12 +6,12 @@
 Configuration choisie au démarrage, pas l'état du projet.
 - Langue du code : mixte (noms de domaine en français, structure Django en anglais). Les documents Markdown gardent leurs accents.
 - Vocabulaire du propriétaire : le même que dans `dams` (`data`, `architecture`, `audits`) ; français avec accents dans les documents, sans diacritiques dans les noms de fichiers. Dans les écrans, « envoi » plutôt que « cession ».
-- Stack : Django 5.2, Django REST Framework, SQLite aujourd'hui (chemin par `SQLITE_PATH`) ; passage à PostgreSQL décidé le 22/12/2026, étape 5 de la feuille de route, `requests`, WhiteNoise, `python-dotenv` (`.env`, modèle `.env.example`). Interface téléphone : Tailwind 3 + DaisyUI 4 construits dans `theme/` (Node au poste de développement seulement, CSS versionné), PWA ; voir [interface/APP_INTERFACE.md](../interface/APP_INTERFACE.md).
+- Stack : Django 5.2 LTS (`Django>=5.2,<5.3` : correctifs de sécurité reçus, jamais 5.3 sans essai ; autres paquets épinglés, environnement virtuel `venv/` par projet, outils dans `requirements-dev.txt`), Django REST Framework, PostgreSQL (variables `DB_*`, psycopg 3), en développement comme en production (22/12/2026) ; migration des anciennes données SQLite par `scripts/migrer_vers_postgresql.py`, `requests`, WhiteNoise, `python-dotenv` (`.env`, modèle `.env.example`). Interface téléphone : Tailwind 3 + DaisyUI 4 construits dans `theme/` (Node au poste de développement seulement, CSS versionné), PWA ; voir [interface/APP_INTERFACE.md](../interface/APP_INTERFACE.md).
 - Lecteurs de la documentation : les agents de code entre les sessions et le propriétaire (à confirmer).
 - Niveau : léger. Type de projet : application web interne, monolithe Django avec interface téléphone (PWA), quelques utilisateurs (proposé le 22/12/2026, à confirmer). Criticité : moyenne, l'argent du champ s'y tient mais une panne courte se rattrape par une saisie différée (proposé, à confirmer).
-- Hébergement par environnement : à renseigner (développement : poste local, ports 8001 pour `dams_agro`, 8000 pour `dams`).
+- Hébergement par environnement : production sur le **cPanel de LWS** (Apache et Passenger, sous-domaine d'un domaine partagé avec d'autres applications ; HTTPS, pas de HSTS), configuré dans cPanel, hors du dépôt. Développement : poste local, ports 8001 pour `dams_agro`, 8000 pour `dams` ; tests sur téléphone par Tailscale.
 - Données personnelles : oui (comptes et agents : nom, téléphone). API exposée : oui, réservée à `dams` par clé (en-tête `X-Api-Key`) sur tous les endpoints (lecture ; écriture des engagements). Tâches asynchrones : aucune. Réplication : non.
-- Palier de supervision : minimal, `/health` public (200 si la base répond) à surveiller de l'extérieur ; pas encore de logs JSON ni d'alerte (à renseigner avec l'hébergement).
+- Palier de supervision : minimal, `/health` public (200 si la base répond) à surveiller de l'extérieur (sonde de disponibilité gratuite) ; journaux de l'hébergement (cPanel), pas de journaux JSON (décision du 22/12/2026).
 
 ## Objectif
 Tenir la vérité du champ (cultures, récoltes, argent du champ) et transmettre à DAMS Distribution ce qu'elle doit connaître, sans écriture comptable entre les deux sociétés. Le détail métier va dans [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md).
@@ -43,6 +43,7 @@ Tenir la vérité du champ (cultures, récoltes, argent du champ) et transmettre
 
 ## Qualité minimale
 - Tester les règles métier, permissions, transactions et contraintes de concurrence.
+- Pas de requête par ligne (N+1) : `dams_champs/test_performance.py` mesure chaque page et adresse de l'API ; une nouvelle page s'y ajoute. Calculs en base (agrégats) plutôt qu'en boucle Python.
 - Contrôles en local, sans GitHub Actions : `python scripts/ci_locale.py` (lint ruff sur tout le dépôt, migrations à jour, contrat de l'API à jour, tests en parallèle). Crochets `.githooks/pre-commit` (sans les tests) et `.githooks/pre-push` (tout) ; les activer une fois par poste : `git config core.hooksPath .githooks`.
 - Aucun secret ni donnée personnelle réelle dans le dépôt.
 - Règle métier ambiguë : la rendre visible et demander une décision plutôt que l'inventer.

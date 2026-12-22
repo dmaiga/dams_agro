@@ -20,6 +20,10 @@
   `dams_champs/api_cle.py`), sans session : OK (22/12/2026).
 - `/health` public, sans donnée (200 ou 503) : OK.
 - `DEBUG` désactivé par défaut : OK.
+- HTTPS en production (`HTTPS`, actif hors développement) : redirection HTTPS, cookies de session et CSRF sécurisés,
+  aucun en-tête de proxy lu (pas de proxy devant Django) : OK. HSTS : N/A, volontairement absent (sous-domaine d'un domaine partagé avec
+  d'autres applications, décision du 22/12/2026) ;
+  `check --deploy` propre.
 
 ## 4. Gestion et rotation des secrets
 - Secrets lus depuis `.env`, exclu du dépôt : OK.
@@ -38,8 +42,9 @@
 
 ## 8. Chiffrement et sauvegardes
 Sauvegardes et reprise : copies 3-2-1, restauration testée, RTO et RPO mesurés (« non mesuré » tant qu'ils ne le sont pas).
-- Base SQLite, en production aussi (décision du 22/12/2026) : sauvegarde par copie du fichier, à organiser avec
-  l'hébergement (`SQLITE_PATH` permet de la placer hors du dépôt). RTO et RPO non mesurés.
+- Base PostgreSQL (22/12/2026) : `scripts/sauvegarder_base.py` (pg_dump, restauration vérifiée table par table dans
+  une base temporaire, 30 dernières gardées) : OK en local. Planification quotidienne et copie hors machine (3-2-1) : jour du
+  déploiement, [DEPLOIEMENT.md](../DEPLOIEMENT.md) section 4. RTO et RPO non mesurés.
 
 ## 9. Registre des failles connues
 Statut : ouverte, acceptée (avec responsable et échéance), corrigée.
