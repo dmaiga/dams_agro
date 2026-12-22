@@ -154,6 +154,7 @@ class TotauxEtAPITests(_Base):
 
         ligne = next(o for o in liste if o['id'] == vente.pk)
         self.assertEqual((ligne['montant'], ligne['est_modifiee'], ligne['est_annulee']), ('9500.00', True, False))
+        self.assertEqual(ligne['montant_initial'], '1')       # l'ancien montant, sans lire le détail
         self.assertEqual(detail['historique'][0]['apres'], {'montant': '9500'})
         self.assertNotIn('corrections', detail)
 

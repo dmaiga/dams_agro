@@ -154,7 +154,8 @@ Réservée à `dams` : en-tête `X-Api-Key` exigé sur toute l'API (`dams_champs
 ### `GET /api/v1/operations/` (filtres de période, `type`, `categorie`) et `GET /api/v1/operations/<pk>/`
 
 Liste : `id`, `operation_type`, `categorie`, `categorie_nom`, `label`, `quantity`, `montant`, `est_modifiee`,
-`est_annulee`, `operation_date`. Détail : en plus `unit_price`, `note`, `annulee_le`, `motif_annulation`,
+`montant_initial` (montant avant la première modification du montant, s'il a changé, sinon `null` : `dams` montre
+l'ancien et le nouveau sans lire le détail ; tiré de l'historique déjà chargé), `est_annulee`, `operation_date`. Détail : en plus `unit_price`, `note`, `annulee_le`, `motif_annulation`,
 `created_at`, `historique` (`action`, `action_display`, `date_action`, `avant`, `apres`, `motif`). Les opérations
 annulées sont dans la liste, marquées.
 

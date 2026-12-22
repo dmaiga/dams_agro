@@ -1175,6 +1175,14 @@ components:
         est_modifiee:
           type: boolean
           readOnly: true
+        montant_initial:
+          type: string
+          nullable: true
+          description: |-
+            Montant avant la première modification du montant, s'il diffère du montant actuel ; sinon null.
+            `dams` montre l'ancien et le nouveau dans sa liste sans lire le détail de chaque opération. Lu sur
+            l'historique déjà chargé avec la liste (le plus récent d'abord) : aucune requête de plus.
+          readOnly: true
         est_annulee:
           type: boolean
         operation_date:
@@ -1186,6 +1194,7 @@ components:
       - id
       - label
       - montant
+      - montant_initial
       - operation_date
       - operation_type
     OperationDetail:
@@ -1220,6 +1229,14 @@ components:
           readOnly: true
         est_modifiee:
           type: boolean
+          readOnly: true
+        montant_initial:
+          type: string
+          nullable: true
+          description: |-
+            Montant avant la première modification du montant, s'il diffère du montant actuel ; sinon null.
+            `dams` montre l'ancien et le nouveau dans sa liste sans lire le détail de chaque opération. Lu sur
+            l'historique déjà chargé avec la liste (le plus récent d'abord) : aucune requête de plus.
           readOnly: true
         est_annulee:
           type: boolean
@@ -1256,6 +1273,7 @@ components:
       - id
       - label
       - montant
+      - montant_initial
       - operation_date
       - operation_type
     PaginatedFicheCultureList:
