@@ -147,5 +147,5 @@ class CompteEtMenuTests(TestCase):
         self.client.force_login(_user('70000001', 'finance'))
         menu = self.client.get(reverse('accueil')).context['menu']
         plus = {titre: [e['entree'].libelle for e in entrees] for titre, entrees in menu['plus']}
-        self.assertEqual(plus, {'Argent': ['Catégories'], 'Suivi': ['Historique']})
+        self.assertEqual(plus, {'Argent': ['Catégories', 'Engagements'], 'Suivi': ['Historique']})
         self.assertContains(self.client.get(reverse('accueil')), 'Changer le mot de passe')

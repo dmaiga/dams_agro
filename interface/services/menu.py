@@ -33,6 +33,8 @@ def _financier():
     plus = [
         ("Argent", [
             Entree("Catégories", 'category_list', 'fa-tags'),
+            # Ancien écran (engagements gardés tels quels) : remboursements à saisir côté champ.
+            Entree("Engagements", 'engagement_list', 'fa-handshake', ('engagement_detail', 'remboursement_create')),
         ]),
         ("Suivi", [
             Entree("Historique", 'historique', 'fa-clock-rotate-left'),

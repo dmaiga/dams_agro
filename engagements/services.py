@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.utils import timezone
 
 from finance.models import Categorie, Operation
@@ -10,6 +11,7 @@ CATEGORIE_AVANCE_NOM = "Avance superviseur (engagement)"
 CATEGORIE_REMBOURSEMENT_NOM = "Remboursement engagement"
 
 
+@transaction.atomic
 def creer_engagement(
     *,
     nature,
@@ -60,6 +62,7 @@ def creer_engagement(
     return engagement
 
 
+@transaction.atomic
 def enregistrer_remboursement(
     *,
     engagement,
@@ -75,6 +78,8 @@ def enregistrer_remboursement(
     une sortie de cash réelle du champ vers le superviseur.
     """
     montant = Decimal(montant)
+    # Verrou sur l'engagement : deux remboursements simultanés ne dépassent pas le reste à rembourser.
+    engagement = EngagementFinancier.objects.select_for_update().get(pk=engagement.pk)
 
     if montant <= 0:
         raise ValidationError("Le montant du remboursement doit être positif.")
