@@ -33,6 +33,10 @@ class RapportJournalier(models.Model):
 
     class Meta:
         ordering = ["-date"]
+        indexes = [
+            # Rapports d'un responsable technique, du plus récent au plus ancien (liste, accueil, rapport du jour).
+            models.Index(fields=['superviseur', '-date'], name='rapport_superviseur_date_idx'),
+        ]
 
     def __str__(self):
         return f"Rapport du {self.date}"

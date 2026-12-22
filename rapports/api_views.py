@@ -65,4 +65,5 @@ class SuperviseurListAPIView( generics.ListAPIView):
             rapports__isnull=False
         )
         .distinct()
+        .order_by('last_name', 'first_name', 'id')  # ordre stable : la pagination ne saute ni ne répète personne
     )

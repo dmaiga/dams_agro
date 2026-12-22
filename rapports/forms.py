@@ -48,7 +48,8 @@ class RapportJournalierForm(forms.ModelForm):
 class PresenceForm(forms.Form):
     """Un agent actif du responsable technique : présent ou non, et sa note du jour s'il l'est."""
 
-    agent = forms.ModelChoiceField(queryset=None, widget=forms.HiddenInput)
+    agent = forms.TypedChoiceField(coerce=int, widget=forms.HiddenInput,
+                                   error_messages={'invalid_choice': "Cet agent ne peut pas être noté."})
     present = forms.BooleanField(required=False, label='Présent')
     implication = forms.TypedChoiceField(
         label='Implication', choices=_sans_chiffre(ParticipationAgent.NiveauImplication.choices), coerce=int,
@@ -58,15 +59,22 @@ class PresenceForm(forms.Form):
         widget=forms.RadioSelect, initial=ParticipationAgent.NiveauMaitrise.AUTONOME)
     observation = forms.CharField(required=False, max_length=255, label='Observation courte (facultatif)')
 
-    def __init__(self, *args, agents, **kwargs):
+    def __init__(self, *args, agents_par_pk, **kwargs):
         super().__init__(*args, **kwargs)
-        # Seuls les agents actifs du compte connecté : un identifiant d'un autre agent est refusé.
-        self.fields['agent'].queryset = agents
+        # Seuls les agents actifs du compte connecté : un identifiant d'un autre agent est refusé. Les agents sont lus
+        # une fois pour tout le formulaire (presences_formset), pas une fois par ligne.
+        self.agents_par_pk = agents_par_pk
+        self.fields['agent'].choices = [(pk, str(agent)) for pk, agent in agents_par_pk.items()]
+
+    def clean_agent(self):
+        return self.agents_par_pk[self.cleaned_data['agent']]
 
     def agent_affiche(self):
-        """Agent de la ligne, pour l'écran (valeur envoyée, sinon valeur initiale)."""
-        valeur = self['agent'].value()
-        return self.fields['agent'].queryset.filter(pk=valeur).first() if valeur else None
+        """Agent de la ligne, pour l'écran (valeur envoyée, sinon valeur initiale), sans requête."""
+        try:
+            return self.agents_par_pk.get(int(self['agent'].value()))
+        except (TypeError, ValueError):
+            return None
 
 
 class BasePresenceFormSet(forms.BaseFormSet):
@@ -91,5 +99,6 @@ PresenceFormSet = formset_factory(PresenceForm, formset=BasePresenceFormSet, ext
 
 def presences_formset(agents, data=None):
     """Une ligne par agent actif, dans l'ordre de `agents`."""
-    return PresenceFormSet(data, prefix='presence', form_kwargs={'agents': agents},
-                           initial=[{'agent': a.pk} for a in agents])
+    agents_par_pk = {a.pk: a for a in agents}
+    return PresenceFormSet(data, prefix='presence', form_kwargs={'agents_par_pk': agents_par_pk},
+                           initial=[{'agent': pk} for pk in agents_par_pk])

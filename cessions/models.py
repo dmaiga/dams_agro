@@ -164,6 +164,8 @@ class Cession(models.Model):
         indexes = [
             models.Index(fields=['date_cession']),
             models.Index(fields=['produit']),
+            # Pastille « envois en échec » du menu, calculée à chaque page du responsable financier.
+            models.Index(fields=['statut'], name='cession_statut_idx'),
         ]
 
     def __str__(self):

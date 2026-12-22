@@ -1381,7 +1381,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/ImplicationEnum'
           minimum: 0
-          maximum: 9223372036854775807
+          maximum: 32767
         implication_display:
           type: string
           readOnly: true
@@ -1389,7 +1389,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/MaitriseEnum'
           minimum: 0
-          maximum: 9223372036854775807
+          maximum: 32767
         maitrise_display:
           type: string
           readOnly: true
@@ -1420,7 +1420,7 @@ components:
           - $ref: '#/components/schemas/ImplicationEnum'
           title: Niveau d'implication
           minimum: 0
-          maximum: 9223372036854775807
+          maximum: 32767
         implication_display:
           type: string
           readOnly: true
@@ -1429,7 +1429,7 @@ components:
           - $ref: '#/components/schemas/MaitriseEnum'
           title: Maîtrise de la culture
           minimum: 0
-          maximum: 9223372036854775807
+          maximum: 32767
         maitrise_display:
           type: string
           readOnly: true

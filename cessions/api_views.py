@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+from django.db.models import Count, DecimalField, F, Sum, Value
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers
@@ -55,19 +57,14 @@ class CessionDashboardAPIView(DateFilterMixin, APIView):
     def get(self, request):
         queryset = Cession.objects.exclude(statut=Cession.STATUT_ANNULEE)
         queryset = self.apply_date_filters(queryset, 'date_cession')
-
-        montant_total = Decimal('0')
-        quantite_totale = Decimal('0')
-
-        for cession in queryset:
-            montant_total += cession.quantite * cession.prix_cession
-            quantite_totale += cession.quantite
-
-        return Response({
-            'nombre_cessions': queryset.count(),
-            'quantite_totale': quantite_totale,
-            'montant_total': montant_total,
-        })
+        # Une seule requête : la base additionne (au lieu de parcourir les envois en Python).
+        totaux = queryset.aggregate(
+            nombre_cessions=Count('id'),
+            quantite_totale=Coalesce(Sum('quantite'), Value(Decimal('0')), output_field=DecimalField()),
+            montant_total=Coalesce(Sum(F('quantite') * F('prix_cession'), output_field=DecimalField()),
+                                   Value(Decimal('0')), output_field=DecimalField()),
+        )
+        return Response(totaux)
 
 
 class CessionDetailAPIView(APIView):
