@@ -11,14 +11,12 @@ from cultures.forms import (
     CultureForm,
     FicheCultureForm,
     BesoinCultureFormSet,
-    SuiviRendementForm,
     PassageRecolteForm,
     RapportCultureForm,
     ParticipationCultureFormSet,
 )
 from cultures.models import (
-    Culture, FicheCulture, BesoinCulture, PassageRecolte,
-    RapportCulture, ParticipationCulture,
+    Culture, FicheCulture, BesoinCulture, RapportCulture, ParticipationCulture,
 )
 
 

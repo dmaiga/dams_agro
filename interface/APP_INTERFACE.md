@@ -19,7 +19,7 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
   n'emploie aucune classe Bootstrap et n'affiche pas les messages elle-même.
 - **Menu** `services/menu.py` : une seule source, par `type_user`.
   - Responsable financier (`finance`) : Accueil, Ventes, Dépenses, Envois (pastille : envois en échec) ; « Plus » :
-    Argent (Catégories), Suivi (Historique). « Argent payé par la distribution » et la répartition entre agents
+    Argent (Catégories, Engagements : ancien écran, remboursements à saisir côté champ), Suivi (Historique). « Argent payé par la distribution » et la répartition entre agents
     des maquettes sont hors périmètre (décisions du 21/12/2026).
   - Responsable technique (`superviseur`) : Accueil, Rapports, Agents.
   - Autre compte : pas de menu.
@@ -29,6 +29,7 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
     argent entré et sorti, « À faire » (envois en échec), actions rapides Vente, Dépense, Envoi ;
   - technique : « À faire » (rapport du jour à écrire, ou fait), actions rapides ;
   - autre compte (sans rôle) : page « Votre compte n'a pas encore de rôle », avec la déconnexion.
+- **Santé** `views_pwa.sante` (`/health`) : public, sans donnée, 200 si la base répond, 503 sinon (supervision).
 - **PWA** `views_pwa.py` : manifeste (`/manifest.webmanifest`), service worker à la racine (`/sw.js`), page
   « hors ligne » (`/hors-ligne/`). Publiques, sans donnée. Seule la coque (`COQUE` : CSS, police, icônes, scripts) est
   en cache ; **jamais une page avec des données** (téléphones partagés). La version du cache est l'empreinte de la

@@ -7,7 +7,7 @@ Constats et détails : [audit du 18/12/2026](audits/AUDIT_2026-12-18.md). Décis
 Ordre de traitement : chaque étape se termine (code, tests, documentation des deux dépôts) avant la suivante. Une case « décision » se tranche avec le propriétaire avant de coder.
 
 ## En cours
-Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 (interface téléphone) terminée le 22/12/2026, lots 3.0 à 3.3. Étape 4 terminée le 22/12/2026 (engagements gardés tels quels). Reste : le socle, au fil de l'eau. Base locale migrée le 22/12/2026 (`finance` 0011 à 0016, `cessions` 0003 et 0004 ; sauvegardes `db_avant_migration_2026-12-22.sqlite3` et `db_avant_etape4_2026-12-22.sqlite3`) : ventes 1 027 100 (65 ventes reliées à 7 produits), dépenses 1 133 200 au moment de la migration ; la même suite reste à appliquer à la base de production, avant de déployer `dams` (pages Produits et Agents retirées).
+Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 (interface téléphone) terminée le 22/12/2026, lots 3.0 à 3.3. Étape 4 terminée le 22/12/2026 (engagements gardés tels quels). Socle fait le 22/12/2026, sauf l'hébergement à renseigner. Base locale migrée le 22/12/2026 (`finance` 0011 à 0016, `cessions` 0003 et 0004 ; sauvegardes `db_avant_migration_2026-12-22.sqlite3` et `db_avant_etape4_2026-12-22.sqlite3`) : ventes 1 027 100 (65 ventes reliées à 7 produits), dépenses 1 133 200 au moment de la migration ; la même suite reste à appliquer à la base de production, avant de déployer `dams` (pages Produits et Agents retirées).
 
 ## Étape 1 — Cession informative (relie les deux applications)
 - [x] `dams` : lots de « Champ DAMS » (société du groupe) hors dettes, lots à payer, factures attendues et signaux ; paiement refusé ; prix gardé pour la marge
@@ -48,12 +48,12 @@ Sans la partie cultures, sans unité affichée, sans stock ni répartition entre
 - [x] Retouches des formulaires (22/12/2026) : listes déroulantes avec recherche, interrupteurs (nouveau produit, commentaire, note, problème), motif obligatoire des corrections, prix de cession conseillé, rapport en 3 étapes sans résultat, agent créé avec prénom, nom, téléphone et désactivation confirmée, œil sur tous les mots de passe
 
 ## Socle (en parallèle, au fil de l'eau)
-- [ ] Endpoints `/api/` en lecture authentifiés par clé
-- [ ] Tests sur `cultures`, `engagements` (`rapports` et agents faits au lot 3.1)
-- [ ] `APP_FINANCE.md` et `APP_ENGAGEMENTS.md` réalignés ; renvois des `APP_*.md` vers `CLAUDE.md` et `rules/` corrigés
-- [ ] `requirements.txt` en UTF-8 et sur Django 5.2
-- [ ] `SECRET_KEY` obligatoire hors développement ; base de production à décider (SQLite ou PostgreSQL)
-- [ ] Paramètres du projet à renseigner dans [CONVENTIONS](../rules/CONVENTIONS.md) : type, criticité, hébergement, supervision
+- [x] Endpoints `/api/` authentifiés par clé, lectures comprises ; `dams` envoie la clé (22/12/2026)
+- [x] Tests sur `cultures`, `engagements` (`rapports` et agents faits au lot 3.1) ; écritures des engagements atomiques
+- [x] `APP_FINANCE.md` et `APP_ENGAGEMENTS.md` réalignés ; renvois des `APP_*.md` vers `CLAUDE.md` et `rules/` corrigés ; `SECURITY.md` à jour
+- [x] `requirements.txt` en UTF-8 et sur Django 5.2 (dépendances inutilisées retirées) ; lint propre sur tout le dépôt
+- [x] `SECRET_KEY` obligatoire hors développement ; base de production : SQLite (décision du 22/12/2026) ; `.env.example`
+- [ ] Paramètres du projet à renseigner dans [CONVENTIONS](../rules/CONVENTIONS.md) : type, criticité et supervision proposés (`/health` ajouté) ; **hébergement à renseigner par le propriétaire**
 
 ## Reporté
 Rien.

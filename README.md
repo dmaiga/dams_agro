@@ -3,8 +3,8 @@
 Application Django interne de la société de production (le champ) : cultures et récoltes, finance du champ, rapports des superviseurs, engagements avec DAMS Distribution, cessions de produits à DAMS Distribution.
 
 ## Installer et lancer
-- Prérequis : Python 3.12 ou plus récent, dépendances de `requirements.txt` (fichier encodé en UTF-16 et figé sur Django 5.1, alors que le projet tourne en 5.2 : voir [docs/ROADMAP.md](docs/ROADMAP.md)).
-- Configuration dans `.env` à la racine, à créer en copiant `.env.example` (modèle commenté) : `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DAMS_DISTRIBUTION_API_KEY`, `DAMS_DISTRIBUTION_CESSIONS_URL`, `DAMS_DISTRIBUTION_OUTBOUND_API_KEY`. Les deux clés doivent valoir celles du `.env` de `dams` (`DAMS_DISTRIBUTION_API_KEY` et `DAMS_CHAMPS_API_KEY`).
+- Prérequis : Python 3.12 ou plus récent, dépendances de `requirements.txt` (Django 5.2). Node seulement pour reconstruire le CSS (`theme/`, voir `interface/APP_INTERFACE.md`).
+- Configuration dans `.env` à la racine, à créer en copiant `.env.example` (modèle commenté) : `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DAMS_DISTRIBUTION_API_KEY`, `DAMS_DISTRIBUTION_CESSIONS_URL`, `DAMS_DISTRIBUTION_OUTBOUND_API_KEY`, `SQLITE_PATH` (facultatif). Sans `SECRET_KEY` (50 caractères au moins), l'application refuse de démarrer hors développement (`DEBUG=True`). Les deux clés doivent valoir celles du `.env` de `dams` (`DAMS_DISTRIBUTION_API_KEY` et `DAMS_CHAMPS_API_KEY`).
 - Lancement local : `python manage.py migrate` puis `python manage.py runserver`.
 - Tests : `python manage.py test`.
 - Styles de l'interface téléphone : `cd theme`, `npm install` une fois, puis `npm run build` après un changement de classes dans un gabarit (le CSS construit est versionné ; le serveur n'a pas besoin de Node).

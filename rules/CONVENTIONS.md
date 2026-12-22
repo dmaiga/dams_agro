@@ -6,12 +6,12 @@
 Configuration choisie au démarrage, pas l'état du projet.
 - Langue du code : mixte (noms de domaine en français, structure Django en anglais). Les documents Markdown gardent leurs accents.
 - Vocabulaire du propriétaire : le même que dans `dams` (`data`, `architecture`, `audits`) ; français avec accents dans les documents, sans diacritiques dans les noms de fichiers. Dans les écrans, « envoi » plutôt que « cession ».
-- Stack : Django 5.2, Django REST Framework, SQLite (configuration PostgreSQL présente mais commentée), `requests`, WhiteNoise. Interface téléphone : Tailwind 3 + DaisyUI 4 construits dans `theme/` (Node au poste de développement seulement, CSS versionné), PWA ; voir [interface/APP_INTERFACE.md](../interface/APP_INTERFACE.md).
+- Stack : Django 5.2, Django REST Framework, SQLite en développement comme en production (décision du 22/12/2026 ; chemin par `SQLITE_PATH`), `requests`, WhiteNoise, `python-dotenv` (`.env`, modèle `.env.example`). Interface téléphone : Tailwind 3 + DaisyUI 4 construits dans `theme/` (Node au poste de développement seulement, CSS versionné), PWA ; voir [interface/APP_INTERFACE.md](../interface/APP_INTERFACE.md).
 - Lecteurs de la documentation : les agents de code entre les sessions et le propriétaire (à confirmer).
-- Niveau : léger. Type de projet, criticité : à renseigner.
-- Hébergement par environnement : à renseigner.
-- Données personnelles : oui (comptes et agents : nom, téléphone). API exposée : oui (lecture pour `dams`, écriture des engagements par clé API). Tâches asynchrones : aucune. Réplication : non.
-- Palier de supervision : à renseigner.
+- Niveau : léger. Type de projet : application web interne, monolithe Django avec interface téléphone (PWA), quelques utilisateurs (proposé le 22/12/2026, à confirmer). Criticité : moyenne, l'argent du champ s'y tient mais une panne courte se rattrape par une saisie différée (proposé, à confirmer).
+- Hébergement par environnement : à renseigner (développement : poste local, ports 8001 pour `dams_agro`, 8000 pour `dams`).
+- Données personnelles : oui (comptes et agents : nom, téléphone). API exposée : oui, réservée à `dams` par clé (en-tête `X-Api-Key`) sur tous les endpoints (lecture ; écriture des engagements). Tâches asynchrones : aucune. Réplication : non.
+- Palier de supervision : minimal, `/health` public (200 si la base répond) à surveiller de l'extérieur ; pas encore de logs JSON ni d'alerte (à renseigner avec l'hébergement).
 
 ## Objectif
 Tenir la vérité du champ (cultures, récoltes, argent du champ) et transmettre à DAMS Distribution ce qu'elle doit connaître, sans écriture comptable entre les deux sociétés. Le détail métier va dans [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md).

@@ -9,35 +9,40 @@
 
 ## 2. Sécurité applicative
 - Contrôle de rôle sur les vues `engagements` et `cessions` : OK.
-- Contrôle de rôle sur les vues `finance` : KO (seulement `login_required`).
-- Contrôle du propriétaire sur `production_update` : KO.
+- Contrôle de rôle sur les vues `finance` (`finance_requise`) et sur celles du responsable technique, rapports et
+  agents (`technique_requise`, données filtrées sur le compte connecté) : OK.
+- Contrôle du propriétaire sur `production_update` : N/A (répartition entre agents supprimée le 22/12/2026).
+- Écritures liées atomiques (rapport et présences, engagement et opération, remboursement verrouillé) : OK.
 - Autres points du référentiel : à évaluer.
 
 ## 3. Accès et exposition
-- `/api/engagements/` protégé par clé API (`X-Api-Key`, comparaison à temps constant) : OK.
-- Autres endpoints `/api/` en lecture : KO, aucune authentification.
+- Toute l'API `/api/` protégée par la clé partagée avec `dams` (`X-Api-Key`, comparaison à temps constant,
+  `dams_champs/api_cle.py`), sans session : OK (22/12/2026).
+- `/health` public, sans donnée (200 ou 503) : OK.
 - `DEBUG` désactivé par défaut : OK.
 
 ## 4. Gestion et rotation des secrets
 - Secrets lus depuis `.env`, exclu du dépôt : OK.
-- `SECRET_KEY` avec valeur de repli écrite dans le code : KO.
+- `SECRET_KEY` obligatoire hors développement, démarrage refusé sans elle (50 caractères au moins) : OK.
+- Modèle des variables : `.env.example` (versionné, sans valeur secrète) : OK.
 - Rotation des clés API partagées avec `dams` : à évaluer.
 
 ## 5. Conformité légale
 <à renseigner>
 
 ## 6. Détection et audit
-<à renseigner>
+- `/health` pour une supervision extérieure : OK. Journaux structurés et alertes : à évaluer avec l'hébergement.
 
 ## 7. Tests de sécurité automatisés
-- Tests de permissions : seulement sur `cessions`. KO pour les autres apps.
+- Tests de permissions : toutes les apps (rôles, isolation par compte, clé API sur chaque endpoint) : OK.
 
 ## 8. Chiffrement et sauvegardes
 Sauvegardes et reprise : copies 3-2-1, restauration testée, RTO et RPO mesurés (« non mesuré » tant qu'ils ne le sont pas).
-- Base SQLite locale : sauvegarde à évaluer quand l'hébergement sera renseigné. RTO et RPO non mesurés.
+- Base SQLite, en production aussi (décision du 22/12/2026) : sauvegarde par copie du fichier, à organiser avec
+  l'hébergement (`SQLITE_PATH` permet de la placer hors du dépôt). RTO et RPO non mesurés.
 
 ## 9. Registre des failles connues
 Statut : ouverte, acceptée (avec responsable et échéance), corrigée.
-- API en lecture sans authentification : ouverte.
-- Vues `finance` sans contrôle de rôle : ouverte.
-- `SECRET_KEY` de repli dans le code : ouverte.
+- API en lecture sans authentification : corrigée (22/12/2026).
+- Vues `finance` sans contrôle de rôle : corrigée (21/12/2026).
+- `SECRET_KEY` de repli dans le code : corrigée (22/12/2026).

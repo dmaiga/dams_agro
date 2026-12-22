@@ -6,9 +6,12 @@ Intégration avec **DAMS Distribution** (application externe des superviseurs).
 Permet à un superviseur, qui n'a pas de compte dans dams_agro, de déclarer un
 engagement financier au profit du champ et d'en suivre les remboursements.
 
+**Gardé tel quel** (décision du 22/12/2026) : `dams` s'en sert encore (création, synchronisation, lecture). Pas
+d'écran dans l'interface téléphone ; ses écrans gardent l'ancien gabarit, ouverts depuis « Plus » → Engagements.
+
 C'est le **seul module du repo consommé en écriture** par une application
-externe — tous les autres endpoints `/api/...` restent GET uniquement, réservés
-au repo `dams` (dashboards direction, session Django). Voir `rules/ARCHITECTURE.md`.
+externe — les autres endpoints `/api/...` sont en lecture seule pour `dams`. Toute l'API exige la même clé
+(voir « Authentification API »). Architecture : [docs/architecture/ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md).
 
 La création d'un engagement se fait **exclusivement via l'API** (DAMS
 Distribution). Aucune création web : l'interface web (réservée au responsable
@@ -50,7 +53,7 @@ est toujours une sortie de cash réelle du champ → génère systématiquement 
 | `operation_generee`     | FK `finance.Operation` | Operation revenu auto-créée, uniquement si `avance_tresorerie` |
 | `created_at`             | DateTimeField   | auto                                                             |
 
-Propriétés calculées (jamais stockées — même logique que `Operation.real_amount`) :
+Propriétés calculées (jamais stockées) :
 `montant_rembourse`, `reste_a_rembourser`, `etat` (`ouvert` / `partiel` / `solde`).
 
 ### `RemboursementEngagement`
@@ -71,7 +74,7 @@ Propriétés calculées (jamais stockées — même logique que `Operation.real_
 
 Aucune modification de `finance/models.py`. Le service `engagements/services.py`
 ne fait que **créer** de nouvelles `Operation` (jamais en modifier une
-existante, jamais toucher `corrects_operation`) :
+existante), dans une transaction avec l'engagement ou le remboursement :
 
 - Création d'un engagement `avance_tresorerie` → `Operation(type='revenu')`.
 - Création d'un engagement `depense_compte` → aucune `Operation`.
@@ -83,16 +86,20 @@ la première fois — DAMS Distribution n'a pas besoin de connaître les ids de
 `Categorie` internes.
 
 Validation : un remboursement doit être `> 0` et `<= reste_a_rembourser` de
-l'engagement (`ValidationError` → 400 côté API).
+l'engagement (`ValidationError` → 400 côté API). L'engagement est verrouillé pendant l'enregistrement : deux
+remboursements simultanés ne dépassent pas le reste dû.
+
+Les opérations générées sont exclues des ventes, des dépenses et de l'historique de l'interface téléphone
+(`finance.services.operations_saisies`) ; elles comptent dans les totaux.
 
 ---
 
 ## Authentification API
 
-Endpoints protégés par `HasDamsDistributionAPIKey` (`engagements/permissions.py`) :
+`HasDamsDistributionAPIKey` (`dams_champs/api_cle.py`), règle par défaut de toute l'API depuis le 22/12/2026 :
 en-tête `X-Api-Key` comparé (temps constant, `hmac.compare_digest`) à la
 variable d'environnement `DAMS_DISTRIBUTION_API_KEY`. Rien en dur, secret
-configurable via `.env`.
+configurable via `.env` (modèle : `.env.example`).
 
 ---
 
@@ -151,14 +158,13 @@ Liste les remboursements d'un engagement.
 
 ## Interface web (responsable financier uniquement)
 
-Accessible via le menu **Engagements**, affiché uniquement pour le rôle
-`type_user='finance'` (branche `else` du menu dans `users/templates/base.html`).
+Accessible depuis le menu « Plus » → Argent → **Engagements** de l'interface téléphone (responsable financier) ;
+les écrans eux-mêmes gardent l'ancien gabarit `users/templates/base.html`.
 Ce module est **exclusivement réservé au responsable financier** : un
 technicien (`user.est_superviseur`) reçoit un `403 PermissionDenied` sur
 n'importe laquelle de ces vues, même en accédant directement à l'URL — il n'a
 aucun accès à la gestion des dettes/engagements. N'affecte en rien les
-templates/vues `finance` existants (Opérations, Produits, Catégories restent
-inchangés).
+écrans de la finance.
 
 | URL                              | Vue                     | Rôle                              |
 |------------------------------------|-------------------------|--------------------------------------|
@@ -180,3 +186,11 @@ Aucune vue de création côté web : `engagements/forms.py` ne contient que
 4. Un remboursement ne peut jamais dépasser le reste à rembourser.
 5. `montant_rembourse`, `reste_a_rembourser`, `etat` sont calculés, jamais stockés.
 6. Seul module du repo acceptant POST/PATCH — authentifié par clé API dédiée.
+
+---
+
+## Tests
+
+`engagements/tests.py` : clé exigée, avance (revenu généré, hors des ventes), dépense pour compte (aucune
+opération), remboursements partiel puis total (dépenses générées, hors des dépenses saisies), dépassement refusé,
+liste filtrée et tableau de bord.

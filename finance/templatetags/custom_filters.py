@@ -7,7 +7,7 @@ register = template.Library()
 def fcfa(value):
     try:
         value = float(value)
-    except:
+    except (TypeError, ValueError):
         return value
     
     # Format avec séparateur de milliers espace

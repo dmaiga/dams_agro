@@ -39,7 +39,7 @@ Les formulaires filtrent les catégories selon le type d'opération. Les ventes 
 | `created_at` | DateTimeField | auto |
 
 `est_generee` : opération créée par un engagement (`engagement_origine`, `remboursement_origine`) ; elle ne se
-modifie ni ne s'annule ici, et n'apparaît pas dans la liste web.
+modifie ni ne s'annule ici, et n'apparaît ni dans les ventes, ni dans les dépenses, ni dans l'historique.
 
 ### `HistoriqueOperation`
 
@@ -140,7 +140,8 @@ de l'ancienne correction, avec sa note. La même migration passe en dépenses le
 
 ## API REST (lecture, consommée par `dams`)
 
-Sans authentification aujourd'hui (à protéger : feuille de route, socle).
+Réservée à `dams` : en-tête `X-Api-Key` exigé sur toute l'API (`dams_champs/api_cle.py`, clé
+`DAMS_DISTRIBUTION_API_KEY`), sans session ; sinon 403. Tests : `dams_champs/tests.py`.
 
 ### `GET /api/dashboard/` (filtres de période : `period`, `date_from`, `date_to`)
 

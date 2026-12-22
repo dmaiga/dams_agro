@@ -78,7 +78,7 @@ class Cession(models.Model):
     Cession d'un produit agricole à DAMS Distribution. Trace
     transactionnelle historique uniquement : ne crée pas de
     `finance.Operation`, n'impacte pas le solde, ne génère aucune dette
-    ni mécanisme de recouvrement (voir CLAUDE.md — invariants finance).
+    ni mécanisme de recouvrement (voir cessions/APP_CESSIONS.md, règles métier).
     """
 
     STATUT_LOCALE = 'locale'

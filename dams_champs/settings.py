@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from pathlib import Path
 import os
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,19 +24,23 @@ load_dotenv(BASE_DIR / ".env")
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv(
-    "SECRET_KEY",
-    "unsafe-dev-secret-key"
-)
-
-# SECURITY WARNING: don't run with debug turned on in production!
+# DEBUG seulement en développement (`DEBUG=True` dans le .env) ; absent, l'application tourne en production.
 DEBUG = os.getenv("DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = os.getenv(
-    "ALLOWED_HOSTS",
-    "127.0.0.1,localhost"
-).split(",")
+# Clé secrète : obligatoire hors développement (50 caractères au moins), jamais écrite dans le code. Sans elle,
+# le démarrage est refusé ; en développement, une clé jetable suffit.
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+if not DEBUG and len(SECRET_KEY) < 50:
+    raise ImproperlyConfigured(
+        "SECRET_KEY manquante ou trop courte (50 caractères au moins) : la définir dans le .env (voir .env.example)."
+    )
+SECRET_KEY = SECRET_KEY or "cle-de-developpement-seulement"
+
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()]
+
+# Adresses HTTPS d'où les formulaires sont acceptés quand l'application passe par un relais (Tailscale, hébergement
+# derrière un proxy) : « https://nom » séparées par des virgules. Vide en local.
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
 # Clé API pour l'authentification de DAMS Distribution sur /api/engagements/.
 # Configurée via variable d'environnement — jamais codée en dur.
@@ -51,12 +56,13 @@ DAMS_DISTRIBUTION_CESSIONS_URL = os.getenv("DAMS_DISTRIBUTION_CESSIONS_URL", "")
 DAMS_DISTRIBUTION_OUTBOUND_API_KEY = os.getenv("DAMS_DISTRIBUTION_OUTBOUND_API_KEY", "")
 
 
+# API réservée à DAMS Distribution : clé partagée (en-tête X-Api-Key) sur tous les endpoints, sans session.
 REST_FRAMEWORK = {
-
-    'DEFAULT_PAGINATION_CLASS':
-        'rest_framework.pagination.PageNumberPagination',
-
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 100,
+    'DEFAULT_AUTHENTICATION_CLASSES': [],
+    'DEFAULT_PERMISSION_CLASSES': ['dams_champs.api_cle.HasDamsDistributionAPIKey'],
+    'UNAUTHENTICATED_USER': None,
 }
 
 # Application definition
@@ -114,35 +120,14 @@ WSGI_APPLICATION = 'dams_champs.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# SQLite, en développement comme en production (décision du 22/12/2026 : quelques utilisateurs, un serveur ; la
+# sauvegarde est une copie du fichier). `SQLITE_PATH` permet de placer la base hors du dépôt sur le serveur.
 DATABASES = {
-     'default': {
-         'ENGINE': 'django.db.backends.sqlite3',
-         'NAME': BASE_DIR / 'db.sqlite3',
-     }
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': os.getenv('SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
+    }
 }
-
-#if DEBUG:
-#
-#    DATABASES = {
-#        'default': {
-#            'ENGINE': 'django.db.backends.sqlite3',
-#            'NAME': BASE_DIR / 'db.sqlite3',
-#        }
-#    }
-#
-#else:
-#
-#    DATABASES = {
-#        'default': {
-#            'ENGINE': 'django.db.backends.postgresql',
-#            'NAME': os.getenv('DB_NAME'),
-#            'USER': os.getenv('DB_USER'),
-#            'PASSWORD': os.getenv('DB_PASSWORD'),
-#            'HOST': os.getenv('DB_HOST'),
-#            'PORT': os.getenv('DB_PORT'),
-#        }
-#    }
-
 
 
 # Password validation
