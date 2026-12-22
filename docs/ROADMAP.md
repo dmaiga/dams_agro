@@ -7,7 +7,7 @@ Constats et détails : [audit du 18/12/2026](audits/AUDIT_2026-12-18.md). Décis
 Ordre de traitement : chaque étape se termine (code, tests, documentation des deux dépôts) avant la suivante. Une case « décision » se tranche avec le propriétaire avant de coder.
 
 ## En cours
-Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 (interface téléphone) terminée le 22/12/2026, lots 3.0 à 3.3. Étape 4 terminée le 22/12/2026 (engagements gardés tels quels). Socle fait le 22/12/2026, sauf l'hébergement à renseigner. Base locale migrée le 22/12/2026 (`finance` 0011 à 0016, `cessions` 0003 et 0004 ; sauvegardes `db_avant_migration_2026-12-22.sqlite3` et `db_avant_etape4_2026-12-22.sqlite3`) : ventes 1 027 100 (65 ventes reliées à 7 produits), dépenses 1 133 200 au moment de la migration ; la même suite reste à appliquer à la base de production, avant de déployer `dams` (pages Produits et Agents retirées).
+Étapes 1 et 2 terminées le 21/12/2026 ; étape 3 (interface téléphone) terminée le 22/12/2026, lots 3.0 à 3.3. Étape 4 terminée le 22/12/2026 (engagements gardés tels quels). Socle fait le 22/12/2026, sauf l'hébergement à renseigner. Prochain : étape 5, PostgreSQL et performance. Base locale migrée le 22/12/2026 (`finance` 0011 à 0016, `cessions` 0003 et 0004 ; sauvegardes `db_avant_migration_2026-12-22.sqlite3` et `db_avant_etape4_2026-12-22.sqlite3`) : ventes 1 027 100 (65 ventes reliées à 7 produits), dépenses 1 133 200 au moment de la migration ; la même suite reste à appliquer à la base de production, avant de déployer `dams` (pages Produits et Agents retirées).
 
 ## Étape 1 — Cession informative (relie les deux applications)
 - [x] `dams` : lots de « Champ DAMS » (société du groupe) hors dettes, lots à payer, factures attendues et signaux ; paiement refusé ; prix gardé pour la marge
@@ -54,6 +54,16 @@ Sans la partie cultures, sans unité affichée, sans stock ni répartition entre
 - [x] `requirements.txt` en UTF-8 et sur Django 5.2 (dépendances inutilisées retirées) ; lint propre sur tout le dépôt
 - [x] `SECRET_KEY` obligatoire hors développement ; base de production : SQLite (décision du 22/12/2026) ; `.env.example`
 - [ ] Paramètres du projet à renseigner dans [CONVENTIONS](../rules/CONVENTIONS.md) : type, criticité et supervision proposés (`/health` ajouté) ; **hébergement à renseigner par le propriétaire**
+
+- [x] API versionnée `/api/v1/`, schéma OpenAPI généré et vérifié (`docs/api/openapi.yaml`), JSON seulement (22/12/2026)
+- [x] Contrôles locaux : `scripts/ci_locale.py`, crochets pre-commit et pre-push (22/12/2026)
+
+## Étape 5 — PostgreSQL et performance (demande du 22/12/2026)
+- [ ] PostgreSQL au lieu de SQLite (décision du 22/12/2026, remplace celle du matin) : configuration par variables `DB_*` comme `dams`, base locale créée et branchée, `psycopg` remis dans `requirements.txt`
+- [ ] Script de migration des données SQLite → PostgreSQL (toutes les tables, séquences recalées, comptes vérifiés ligne à ligne : opérations, historique, ventes, dépenses, envois, rapports) ; essai sur une copie de la base de production avant le jour J
+- [ ] Tests sur PostgreSQL (la suite tourne aujourd'hui sur SQLite) ; sauvegarde : `pg_dump` planifié, restauration testée
+- [ ] Optimisation et performance de l'ORM : chasse aux requêtes N+1 (listes, historique, API, gabarits qui suivent des clés étrangères), boucles Python remplaçables par des agrégats (ex. tableau de bord des envois), index manquants ; mesure avant et après (nombre de requêtes par page, temps)
+- [ ] Garde-fous : tests qui fixent le nombre de requêtes des pages et endpoints principaux (`assertNumQueries`), pour qu'un N+1 ne revienne pas
 
 ## Reporté
 Rien.
