@@ -38,7 +38,10 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
 - **Balises** `templatetags/interface.py` : `{% menu_operations as menu %}`, `{% static_v 'chemin' %}` (adresse
   suivie d'une empreinte du contenu), `{% quantite_unite produit quantite %}` (« 10 unités »).
 - **Scripts** (`static/interface/`, repris de `dams`) : `pwa.js`, `envoi-en-cours.js` (« En cours… » sur tout
-  formulaire POST, pas de double envoi), `voir-plus.js` (`data-voir-plus="10"` et `.js-item`).
+  formulaire POST, pas de double envoi), `voir-plus.js` (`data-voir-plus="10"` et `.js-item`),
+  `voir-mot-de-passe.js` (œil sur chaque champ mot de passe).
+- **Connexion** `users/login.html` : page autonome (sans `base_operations.html`, sans menu), même tête et même
+  thème ; voir `users/APP_USER.md`.
 
 ## Pages migrées
 

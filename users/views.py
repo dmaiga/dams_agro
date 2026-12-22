@@ -6,6 +6,7 @@ from django.shortcuts import (
 )
 
 from django.contrib import messages
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from interface.services.liste import paginer
 from users.acces import technique_requise
@@ -13,50 +14,33 @@ from users.forms import AgentForm, LoginForm
 from users.models import Agent
 from users.services import STATUTS_AGENT, agents_du_superviseur
 
+def _suite(request):
+    """Page demandée avant la connexion (`?next=`), si elle est sur ce site ; sinon l'accueil selon le rôle."""
+    suite = request.POST.get('next') or request.GET.get('next') or ''
+    if suite and url_has_allowed_host_and_scheme(suite, allowed_hosts={request.get_host()},
+                                                   require_https=request.is_secure()):
+        return suite
+    return 'accueil'
+
+
 def login_view(request):
-
+    """Connexion par téléphone et mot de passe (page de démarrage de la PWA, `users/login.html`)."""
     if request.user.is_authenticated:
-        return redirect('accueil')
+        return redirect(_suite(request))
 
-    form = LoginForm()
+    form = LoginForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = authenticate(request, phone_number=form.cleaned_data['phone_number'],
+                            password=form.cleaned_data['password'])
+        if user is not None:
+            login(request, user)
+            return redirect(_suite(request))
+        messages.error(request, 'Numéro de téléphone ou mot de passe incorrect.')
 
-    if request.method == 'POST':
-
-        form = LoginForm(request.POST)
-
-        if form.is_valid():
-
-            phone_number = form.cleaned_data['phone_number']
-
-            password = form.cleaned_data['password']
-
-            user = authenticate(
-                request,
-                phone_number=phone_number,
-                password=password
-            )
-
-            if user is not None:
-
-                login(request, user)
-
-                # Accueil de l'interface téléphone, selon le rôle (interface/views.py).
-                return redirect('accueil')
-
-            messages.error(
-                request,
-                'Identifiants invalides.'
-            )
-
-    context = {
-        'form': form
-    }
-
-    return render(
-        request,
-        'users/login.html',
-        context
-    )
+    return render(request, 'users/login.html', {
+        'form': form,
+        'next': request.POST.get('next') or request.GET.get('next', ''),
+    })
 
 
 def logout_view(request):

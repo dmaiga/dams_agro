@@ -78,7 +78,10 @@ Modifier l'agent d'un autre superviseur donne 404.
 
 ## Authentification
 
-- Login via `phone_number` + `password`
+- Login via `phone_number` + `password`, page `users/login.html` (interface téléphone, thème Antarès, sans menu ;
+  page de démarrage de la PWA ; œil pour afficher le mot de passe, `interface/voir-mot-de-passe.js` repris de
+  `dams`). Après la connexion : la page demandée (`?next=`, seulement si elle est sur ce site), sinon l'accueil
+  selon le rôle. Erreur : « Numéro de téléphone ou mot de passe incorrect. »
 - `AUTHENTICATION_BACKENDS` utilise `phone_number` comme USERNAME_FIELD
 - Les mots de passe sont hashés via le système Django standard
 
@@ -104,5 +107,6 @@ Modifier l'agent d'un autre superviseur donne 404.
 
 ## Tests
 
-`users/tests.py` : accès par rôle, isolation (lecture et écriture), liste par statut et recherche, ajout rattaché au
+`users/tests.py` : connexion (thème, accueil, page demandée, adresse extérieure ignorée, mauvais mot de passe, déjà
+connecté) ; accès par rôle, isolation (lecture et écriture), liste par statut et recherche, ajout rattaché au
 compte connecté, nom obligatoire, modification et mise en inactif.

@@ -43,6 +43,7 @@ Sans la partie cultures, sans unité affichée, sans stock ni répartition entre
 ## Étape 4 — Élaguer
 - [ ] Décision : sort des engagements et remboursements (reportée le 21/12/2026 ; en attendant, dépense « Engagé pour CHAMP » dans `dams`)
 - [ ] Retirer ce qui ne sert pas, après l'étape 3 : opérations de stock, `finance.Produit` et répartition par agent (`ProductionAgent`), jamais utilisés en production (pas de stock du champ, décision du 21/12/2026) ; catégories « les deux » et « stock » ; anciens écrans Bootstrap (dont la liste de toutes les opérations, `/finance/`, encore page d'un compte sans rôle)
+- [x] Page de connexion dans l'interface téléphone (thème Antarès, comme la page de connexion de `dams`), à la place de l'ancien gabarit Bootstrap (`users/templates/base_auth.html`, retiré) ; retour à la page demandée après connexion (demande du 22/12/2026)
 - [ ] App `cultures` : hors périmètre (décision du 21/12/2026), code et données gardés tant que `dams` lit `/api/cultures/`
 
 ## Socle (en parallèle, au fil de l'eau)

@@ -31,6 +31,7 @@ COQUE = (
     'interface/pwa.js',
     'interface/voir-plus.js',
     'interface/envoi-en-cours.js',
+    'interface/voir-mot-de-passe.js',
     'interface/pwa/icone-192.png',
 )
 

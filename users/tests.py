@@ -67,3 +67,39 @@ class AgentsTests(TestCase):
                          {'prenom': 'Mariam', 'nom': 'Coulibaly', 'telephone': '66451290', 'note': 'Maïs'})
         agent.refresh_from_db()
         self.assertEqual((agent.telephone, agent.actif, agent.note), ('66451290', False, 'Maïs'))
+
+
+class ConnexionTests(TestCase):
+    """Page de connexion (thème Antarès, page de démarrage de la PWA) : accueil selon le rôle ou page demandée."""
+
+    def setUp(self):
+        self.compte = _user('70000001', 'finance')
+        self.compte.set_password('secret-champ')
+        self.compte.save()
+
+    def _connecter(self, **autres):
+        return self.client.post(reverse('login'), {'phone_number': '70000001', 'password': 'secret-champ', **autres})
+
+    def test_page_au_theme_de_l_interface(self):
+        reponse = self.client.get(reverse('login'))
+        self.assertContains(reponse, 'data-theme="antares"')
+        self.assertContains(reponse, 'voir-mot-de-passe.js')
+        self.assertNotContains(reponse, 'bootstrap')
+
+    def test_connexion_mene_a_l_accueil(self):
+        self.assertRedirects(self._connecter(), reverse('accueil'))
+
+    def test_connexion_mene_a_la_page_demandee(self):
+        self.assertRedirects(self._connecter(next=reverse('vente_list')), reverse('vente_list'))
+
+    def test_page_demandee_hors_du_site_ignoree(self):
+        self.assertRedirects(self._connecter(next='https://ailleurs.example/piege'), reverse('accueil'))
+
+    def test_mauvais_mot_de_passe(self):
+        reponse = self.client.post(reverse('login'), {'phone_number': '70000001', 'password': 'faux'})
+        self.assertContains(reponse, 'Numéro de téléphone ou mot de passe incorrect.')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_deja_connecte_va_a_l_accueil(self):
+        self.client.force_login(self.compte)
+        self.assertRedirects(self.client.get(reverse('login')), reverse('accueil'))
