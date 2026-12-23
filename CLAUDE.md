@@ -6,7 +6,7 @@ Application Django interne de la société de production (le champ) : finance du
 Les deux applications communiquent (cessions vers `dams`, lecture de l'API de ce dépôt par `dams`). Le dépôt `dams` se trouve dans `C:\projets\work\projet-antares\dams` (chemin relatif : `../dams`). Avant de modifier un contrat d'échange, lire son `CLAUDE.md` et `docs/api/README.md` pour garder les deux côtés cohérents.
 
 ## Où lire
-- Règles : [rules/CONVENTIONS.md](rules/CONVENTIONS.md)
+- Règles générales : skill regles-code (avant de coder ou une opération Git), regles-ui (avant un écran), regles-docs (avant un document). Ce dépôt les précise dans [rules/CONVENTIONS.md](rules/CONVENTIONS.md), qui l'emporte en cas de conflit.
 - Documentation : [README.md](README.md) (carte des documents, ne pas tout charger par défaut)
 - Suivi : [docs/ROADMAP.md](docs/ROADMAP.md)
 - Une app = un fichier `APP_<NOM>.md` à sa racine ; lire celui de l'app avant de la modifier.

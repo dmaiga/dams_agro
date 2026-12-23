@@ -2,6 +2,8 @@
 
 > Profil : DevOps et Architecte applicatif. Régime : vivant (mis à jour dans le même commit que le code concerné).
 
+Règles générales de code, de Git et de qualité : skill regles-code ; interface : skill regles-ui ; documentation : skill regles-docs. Ce fichier ne les recopie pas : il garde les paramètres, les règles propres à DAMS Agro et ses écarts, et l'emporte en cas de conflit.
+
 ## Paramètres du projet
 Configuration choisie au démarrage, pas l'état du projet.
 - Langue du code : mixte (noms de domaine en français, structure Django en anglais). Les documents Markdown gardent leurs accents.
@@ -12,6 +14,7 @@ Configuration choisie au démarrage, pas l'état du projet.
 - Hébergement par environnement : production sur le **cPanel de LWS** (Apache et Passenger, sous-domaine d'un domaine partagé avec d'autres applications ; HTTPS, pas de HSTS), configuré dans cPanel, hors du dépôt. Développement : poste local, ports 8001 pour `dams_agro`, 8000 pour `dams` ; tests sur téléphone par Tailscale.
 - Données personnelles : oui (comptes et agents : nom, téléphone). API exposée : oui, réservée à `dams` par clé (en-tête `X-Api-Key`) sur tous les endpoints (lecture seule). Tâches asynchrones : aucune. Réplication : non.
 - Palier de supervision : minimal, `/health` public (200 si la base répond) à surveiller de l'extérieur (sonde de disponibilité gratuite) ; journaux de l'hébergement (cPanel), pas de journaux JSON (décision du 22/12/2026).
+- Git : branche de base `main` ; contrôle local `scripts/ci_locale.py` ; attribution d'IA dans les commits : non.
 
 ## Interface
 Règles générales : skill regles-ui. Couleurs nommées, choix et écarts : [INTERFACE.md](INTERFACE.md) ; gabarit et pièces communes : [interface/APP_INTERFACE.md](../interface/APP_INTERFACE.md).
@@ -19,37 +22,13 @@ Règles générales : skill regles-ui. Couleurs nommées, choix et écarts : [IN
 ## Objectif
 Tenir la vérité du champ (ventes, dépenses, rapports, argent du champ) et transmettre à DAMS Distribution ce qu'elle doit connaître, sans écriture comptable entre les deux sociétés. Le détail métier va dans [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md).
 
-## Socle technique
-- Configuration 12-factor : secrets et paramètres hors du code, démarrage refusé si une valeur obligatoire manque.
-- Logs structurés en JSON, endpoint /health public minimal.
-- Si Django : modèle User personnalisé défini avant la première migration.
-- Si API exposée : versionnée (/api/v1/), schéma OpenAPI généré par le backend. Fait : `dams_champs/api_urls.py`, `docs/api/openapi.yaml` (drf-spectacular), JSON seulement, clé `X-Api-Key`. Une nouvelle version seulement si le contrat casse.
-- UUID pour les identifiants exposés, dates en UTC au format ISO 8601. Écart accepté (22/12/2026) : l'API v1 garde des identifiants entiers, `dams` en a enregistré (correspondance des produits par `produit_id`) ; passer aux UUID demanderait une v2 et une reprise des deux côtés.
-- Monolithe organisé par domaines métier tant que le besoin de séparer n'est pas démontré.
-
-## Stockage et fichiers
-- Zones distinctes : assets statiques, médias publics, fichiers privés.
-- Jamais de pièce d'identité ni d'export sensible dans une zone publique.
-- Contrôles à l'ingestion (type, taille, nom) avant tout enregistrement.
-
-## Code
-- La logique métier vit dans des services explicites, pas dans les vues, templates ni serializers.
-- Les écritures liées sont atomiques. Les contraintes critiques sont garanties en base quand le moteur le permet.
-- Une règle n'existe qu'à un endroit. Pas d'abstraction sans besoin actuel.
-- Docstrings sans historique ni date : le pourquoi d'une décision va dans JOURNAL_DECISIONS.md.
+## Règles propres au projet
+- API : `dams_champs/api_urls.py`, contrat `docs/api/openapi.yaml` (drf-spectacular), JSON seulement, clé `X-Api-Key` ; une nouvelle version seulement si le contrat casse.
+- Écart accepté (22/12/2026) : l'API v1 garde des identifiants entiers, `dams` en a enregistré (correspondance des produits par `produit_id`) ; passer aux UUID demanderait une v2 et une reprise des deux côtés.
+- Écart accepté (22/12/2026) : journaux de l'hébergeur (cPanel), pas de journaux JSON.
 - Les invariants propres à une app (corrections d'opérations, cessions sans écriture comptable) sont dans son `APP_<NOM>.md`.
-
-## Git
-- Un commit par changement logique, message court à l'impératif.
-- Une branche par lot, fusionnée dans la branche de base puis supprimée.
-- Jamais --no-verify. Aucun commit automatique : seul l'utilisateur ou la règle du projet le déclenche.
-
-## Qualité minimale
-- Tester les règles métier, permissions, transactions et contraintes de concurrence.
-- Pas de requête par ligne (N+1) : `dams_champs/test_performance.py` mesure chaque page et adresse de l'API ; une nouvelle page s'y ajoute. Calculs en base (agrégats) plutôt qu'en boucle Python.
-- Contrôles en local, sans GitHub Actions : `python scripts/ci_locale.py` (lint ruff sur tout le dépôt, migrations à jour, contrat de l'API à jour, tests en parallèle). Crochets `.githooks/pre-commit` (sans les tests) et `.githooks/pre-push` (tout) ; les activer une fois par poste : `git config core.hooksPath .githooks`.
-- Aucun secret ni donnée personnelle réelle dans le dépôt.
-- Règle métier ambiguë : la rendre visible et demander une décision plutôt que l'inventer.
+- Requêtes : `dams_champs/test_performance.py` mesure chaque page et adresse de l'API ; une nouvelle page s'y ajoute.
+- Contrôle local : `python scripts/ci_locale.py` lance le lint ruff sur tout le dépôt, les migrations, le contrat de l'API et les tests en parallèle ; crochets `.githooks/pre-commit` (sans les tests) et `.githooks/pre-push` (tout), activés par `git config core.hooksPath .githooks`.
 
 ## Règles promues
 Règles issues du journal d'incidents (3 occurrences, ou première occurrence si sécurité ou perte de données). Chaque règle : énoncé sans date, lien vers l'entrée du journal.
