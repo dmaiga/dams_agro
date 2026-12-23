@@ -14,7 +14,7 @@
     {{ presences.management_form }}
 
     <div role="progressbar" aria-valuemin="1" aria-valuemax="3" class="hidden gap-1 mb-3" data-etapes-progression>
-        {% for i in "123" %}<span class="flex-1 h-1.5 rounded-sm bg-[#c2d8e0]"></span>{% endfor %}
+        {% for i in "123" %}<span class="flex-1 h-1.5 rounded-sm bg-bordure"></span>{% endfor %}
     </div>
 
     {% for e in form.non_field_errors %}<p class="errorlist mb-3">{{ e }}</p>{% endfor %}

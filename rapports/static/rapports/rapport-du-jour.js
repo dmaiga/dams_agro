@@ -37,8 +37,8 @@
     courante = n;
     etapes.forEach(function (e, i) { e.hidden = i !== n; });
     barres.forEach(function (b, i) {
-      b.classList.toggle('bg-[#0075a1]', i <= n);
-      b.classList.toggle('bg-[#c2d8e0]', i > n);
+      b.classList.toggle('bg-action-plein', i <= n);
+      b.classList.toggle('bg-bordure', i > n);
     });
     progression.setAttribute('aria-valuenow', n + 1);
     progression.setAttribute('aria-label', 'Étape ' + (n + 1) + ' sur ' + etapes.length);
@@ -81,7 +81,7 @@
     var coche = li.querySelector('[data-present]').checked;
     li.querySelector('[data-presence-detail]').hidden = !coche;
     li.classList.toggle('border-2', coche);
-    li.classList.toggle('border-[#0075a1]', coche);
+    li.classList.toggle('border-action-plein', coche);
   }
   function majEchelle(fs) {
     var choisi = fs.querySelector('input:checked');
@@ -110,7 +110,7 @@
       if (!li.querySelector('[data-present]').checked) return;
       var notes = li.querySelectorAll('[data-echelle] input:checked');
       var ligne = document.createElement('li');
-      ligne.className = 'py-2 border-b border-[#c2d8e0] last:border-b-0';
+      ligne.className = 'py-2 border-b border-bordure last:border-b-0';
       var nom = document.createElement('b');
       nom.textContent = li.dataset.nom;
       var detail = document.createElement('p');

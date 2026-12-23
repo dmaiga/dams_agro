@@ -11,7 +11,7 @@
     var q = parseFloat(quantite.value), p = parseFloat(prix.value);
     var calcule = q > 0 && p > 0;
     montant.readOnly = calcule;
-    montant.classList.toggle('bg-[#eaf3f6]', calcule);
+    montant.classList.toggle('bg-carte', calcule);
     if (calcule) montant.value = Math.round(q * p * 100) / 100;
   }
   quantite.addEventListener('input', maj);

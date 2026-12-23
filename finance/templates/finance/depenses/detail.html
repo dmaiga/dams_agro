@@ -8,7 +8,7 @@
 
 {% block content %}
 {% if depense.est_annulee %}
-<section class="ops-carte mb-3 !border-[#a64400]">
+<section class="ops-carte mb-3 !border-alerte">
     <span class="ops-pastille ops-neutre">Annulée</span>
     <p class="mt-2 text-[15px]">Annulée le {{ depense.annulee_le|date:"d/m/Y" }} : {{ depense.motif_annulation }}</p>
     <p class="ops-aide mt-1">Elle reste visible mais ne compte plus dans les totaux.</p>

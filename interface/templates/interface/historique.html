@@ -10,7 +10,7 @@
     <div class="relative">
         <label for="recherche" class="sr-only">Rechercher</label>
         <input id="recherche" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher dans l'historique" class="ops-champ !pl-11">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-neutre" aria-hidden="true"></i>
     </div>
     <nav aria-label="Genre" class="flex flex-wrap gap-1.5">
         {% for valeur, libelle in genres %}
@@ -24,13 +24,13 @@
     {% for e in page %}
     <li><a href="{% url e.url e.pk %}" class="ops-carte flex items-center gap-3 !py-3.5">
         <span class="flex-1 min-w-0">
-            <span class="block text-sm text-[#4a6372]">{{ e.quand|date:"d/m/Y à H:i" }}</span>
-            <b class="block {% if e.alerte %}text-[#a64400]{% endif %}">{{ e.titre }}</b>
+            <span class="block text-sm text-neutre">{{ e.quand|date:"d/m/Y à H:i" }}</span>
+            <b class="block {% if e.alerte %}text-alerte{% endif %}">{{ e.titre }}</b>
             <span class="block text-[15px] break-words">{{ e.detail }}</span>
-            {% if e.ancien %}<span class="block text-sm text-[#4a6372] break-words">{{ e.ancien }}</span>{% endif %}
-            {% if e.motif %}<span class="block text-sm text-[#4a6372] break-words">{{ e.motif }}</span>{% endif %}
+            {% if e.ancien %}<span class="block text-sm text-neutre break-words">{{ e.ancien }}</span>{% endif %}
+            {% if e.motif %}<span class="block text-sm text-neutre break-words">{{ e.motif }}</span>{% endif %}
         </span>
-        <i class="fa-solid fa-chevron-right text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-chevron-right text-neutre" aria-hidden="true"></i>
     </a></li>
     {% empty %}
     <li class="ops-carte ops-aide">Rien dans l'historique{% if recherche %} pour cette recherche{% endif %}.</li>

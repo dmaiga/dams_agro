@@ -17,7 +17,7 @@
     <div class="relative">
         <label for="recherche" class="sr-only">Rechercher</label>
         <input id="recherche" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher dans mes rapports" class="ops-champ !pl-11">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-neutre" aria-hidden="true"></i>
     </div>
     <div class="flex gap-2">
         <label for="mois" class="sr-only">Mois</label>
@@ -40,10 +40,10 @@
     <li><a href="{% url 'rapport_detail' rapport.pk %}" class="ops-carte flex items-center gap-3 !py-3.5">
         <span class="flex-1 min-w-0">
             <b class="block">{{ rapport.date|date:"d/m/Y" }}</b>
-            <span class="block text-sm text-[#4a6372] truncate">{{ rapport.activite_realisee|truncatechars:80 }}, {% if rapport.nb_agents %}{{ rapport.nb_agents }} agent{{ rapport.nb_agents|pluralize }}{% else %}aucun agent noté{% endif %}</span>
+            <span class="block text-sm text-neutre truncate">{{ rapport.activite_realisee|truncatechars:80 }}, {% if rapport.nb_agents %}{{ rapport.nb_agents }} agent{{ rapport.nb_agents|pluralize }}{% else %}aucun agent noté{% endif %}</span>
             {% if rapport.nb_agents %}<span class="ops-pastille ops-ok mt-1.5">Enregistré</span>{% else %}<span class="ops-pastille ops-attention mt-1.5">Agent à noter</span>{% endif %}
         </span>
-        <i class="fa-solid fa-chevron-right text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-chevron-right text-neutre" aria-hidden="true"></i>
     </a></li>
     {% empty %}
     <li class="ops-carte ops-aide">Aucun rapport ne correspond.</li>

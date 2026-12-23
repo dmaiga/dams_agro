@@ -1,34 +1,34 @@
 {% load static %}<!DOCTYPE html>
 {# Connexion : page de démarrage de la PWA (manifeste et service worker), thème Antarès, sans menu ; reprise de la #}
 {# page de connexion de dams pour que les deux applications se ressemblent. #}
-<html lang="fr" data-theme="antares" class="bg-[#d8eaec]">
+<html lang="fr" data-theme="antares" class="bg-fond-operations">
 <head>
     {% include "interface/_tete.html" %}
     <title>Connexion – DAMS Agro</title>
 </head>
-<body class="ops min-h-screen bg-[#d8eaec] font-sans text-[#12303d] antialiased flex items-center justify-center p-4">
+<body class="ops min-h-screen bg-fond-operations font-sans text-texte antialiased flex items-center justify-center p-4">
 <main class="w-full max-w-sm">
     <div class="flex flex-col items-center mb-5">
-        <span class="flex items-center justify-center w-16 h-16 rounded-[18px] bg-[#0075a1] text-white text-3xl mb-3"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span>
+        <span class="flex items-center justify-center w-16 h-16 rounded-[18px] bg-action-plein text-white text-3xl mb-3"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span>
         <h1 class="text-2xl font-bold">DAMS Agro</h1>
-        <p class="text-[15px] text-[#4a6372]">Le champ : ventes, dépenses, rapports</p>
+        <p class="text-[15px] text-neutre">Le champ : ventes, dépenses, rapports</p>
     </div>
 
     <form method="post" novalidate class="ops-carte flex flex-col gap-3">
         {% csrf_token %}
         {% for message in messages %}
-        <p class="rounded-xl px-4 py-3 text-[15px] {% if message.tags == 'error' %}bg-[#fbe4e1] text-[#b3261e]{% elif message.tags == 'warning' %}bg-[#fce3cc] text-[#a64400]{% else %}bg-[#e3eef2] text-[#005a7d]{% endif %}" role="alert">{{ message }}</p>
+        <p class="rounded-xl px-4 py-3 text-[15px] {% if message.tags == 'error' %}bg-danger-fond text-danger{% elif message.tags == 'warning' %}bg-alerte-fond text-alerte{% else %}bg-action-fond text-action{% endif %}" role="alert">{{ message }}</p>
         {% endfor %}
         <div>
             <label for="id_phone_number" class="ops-libelle">Numéro de téléphone</label>
             <input type="tel" id="id_phone_number" name="phone_number" class="ops-champ" autocomplete="username" inputmode="tel"
                    placeholder="Ex : 70000000" value="{{ form.phone_number.value|default:'' }}" required autofocus>
-            {% if form.phone_number.errors %}<p class="mt-1 text-sm text-[#b3261e]">{{ form.phone_number.errors|join:" " }}</p>{% endif %}
+            {% if form.phone_number.errors %}<p class="mt-1 text-sm text-danger">{{ form.phone_number.errors|join:" " }}</p>{% endif %}
         </div>
         <div>
             <label for="id_password" class="ops-libelle">Mot de passe</label>
             <input type="password" id="id_password" name="password" class="ops-champ" autocomplete="current-password" required>
-            {% if form.password.errors %}<p class="mt-1 text-sm text-[#b3261e]">{{ form.password.errors|join:" " }}</p>{% endif %}
+            {% if form.password.errors %}<p class="mt-1 text-sm text-danger">{{ form.password.errors|join:" " }}</p>{% endif %}
         </div>
         <input type="hidden" name="next" value="{{ next }}">
         <button type="submit" class="ops-bouton-principal">Se connecter</button>

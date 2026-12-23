@@ -19,7 +19,7 @@
         {% include 'interface/_champ.html' with champ=form.quantity %}
         {% include 'interface/_champ.html' with champ=form.unit_price %}
     </div>
-    <p class="ops-carte !bg-[#eaf3f6] !border-0 !py-3 mb-4 text-[15px] font-semibold" hidden data-vente-montant></p>
+    <p class="ops-carte !bg-carte !border-0 !py-3 mb-4 text-[15px] font-semibold" hidden data-vente-montant></p>
     {% if form.prix_inconnu %}<p class="ops-aide -mt-2 mb-4">Prix unitaire inconnu : le montant de {{ vente.amount|floatformat:0 }} F est gardé tant qu'aucun prix n'est donné.</p>{% endif %}
 
     {% include 'interface/_champ.html' with champ=form.operation_date %}

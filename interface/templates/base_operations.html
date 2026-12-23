@@ -2,45 +2,45 @@
 {# Interface téléphone de DAMS Agro (responsable financier, responsable technique) : thème Antarès, PWA, repris de   #}
 {# l'interface des opérations de dams ; voir interface/APP_INTERFACE.md. Une page qui étend ce gabarit n'emploie      #}
 {# aucune classe Bootstrap (le preflight de Tailwind casse Bootstrap) et n'affiche pas les messages elle-même.        #}
-<html lang="fr" data-theme="antares" class="bg-[#d8eaec]">
+<html lang="fr" data-theme="antares" class="bg-fond-operations">
 <head>
     {% include "interface/_tete.html" %}
     <title>{% block title %}DAMS Agro{% endblock %}</title>
     {% block extra_head %}{% endblock %}
 </head>
 
-<body class="ops min-h-screen bg-[#d8eaec] font-sans text-[#12303d] text-base antialiased">
+<body class="ops min-h-screen bg-fond-operations font-sans text-texte text-base antialiased">
 {% menu_operations as menu %}
 
 <div class="lg:flex">
     {# ===== Menu latéral (ordinateur) ===== #}
     {% if menu %}
-    <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 lg:h-screen lg:sticky lg:top-0 bg-white border-r border-[#c2d8e0]">
-        <div class="flex items-center gap-3 px-5 py-5 border-b border-[#c2d8e0]">
-            <span class="flex items-center justify-center w-10 h-10 rounded-[10px] bg-[#0075a1] text-white"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span>
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 lg:h-screen lg:sticky lg:top-0 bg-white border-r border-bordure">
+        <div class="flex items-center gap-3 px-5 py-5 border-b border-bordure">
+            <span class="flex items-center justify-center w-10 h-10 rounded-[10px] bg-action-plein text-white"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span>
             <div>
                 <p class="font-bold text-lg leading-tight">DAMS Agro</p>
-                <p class="text-sm text-[#4a6372]">{{ menu.role }}</p>
+                <p class="text-sm text-neutre">{{ menu.role }}</p>
             </div>
         </div>
         <nav aria-label="Menu" class="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1">
             {% for e in menu.barre %}
             <a href="{% url e.entree.url %}" {% if e.actif %}aria-current="page"{% endif %}
-               class="flex items-center gap-3 min-h-11 px-3 rounded-xl font-semibold {% if e.actif %}bg-[#e3eef2] text-[#005a7d]{% else %}text-[#12303d] hover:bg-[#eaf3f6]{% endif %}">
+               class="flex items-center gap-3 min-h-11 px-3 rounded-xl font-semibold {% if e.actif %}bg-action-fond text-action{% else %}text-texte hover:bg-carte{% endif %}">
                 <i class="fa-solid {{ e.entree.icone }} w-5 text-center" aria-hidden="true"></i>{{ e.entree.libelle }}{% if e.entree.compteur %}<span class="ops-pastille ops-attention">{{ e.entree.compteur }}</span>{% endif %}
             </a>
             {% endfor %}
             {% for titre, entrees in menu.plus %}
-            <p class="mt-5 mb-1 px-3 text-[13px] font-semibold uppercase tracking-[.08em] text-[#a64400]">{{ titre }}</p>
+            <p class="mt-5 mb-1 px-3 text-[13px] font-semibold uppercase tracking-[.08em] text-alerte">{{ titre }}</p>
             {% for e in entrees %}
             <a href="{% url e.entree.url %}" {% if e.actif %}aria-current="page"{% endif %}
-               class="flex items-center gap-3 min-h-11 px-3 rounded-xl font-semibold {% if e.actif %}bg-[#e3eef2] text-[#005a7d]{% else %}text-[#12303d] hover:bg-[#eaf3f6]{% endif %}">
+               class="flex items-center gap-3 min-h-11 px-3 rounded-xl font-semibold {% if e.actif %}bg-action-fond text-action{% else %}text-texte hover:bg-carte{% endif %}">
                 <i class="fa-solid {{ e.entree.icone }} w-5 text-center" aria-hidden="true"></i>{{ e.entree.libelle }}{% if e.entree.compteur %}<span class="ops-pastille ops-attention">{{ e.entree.compteur }}</span>{% endif %}
             </a>
             {% endfor %}
             {% endfor %}
         </nav>
-        <div class="border-t border-[#c2d8e0] px-3 py-3">
+        <div class="border-t border-bordure px-3 py-3">
             {% include 'interface/_compte.html' %}
         </div>
     </aside>
@@ -51,7 +51,7 @@
         <header class="px-4 pt-5 pb-3 lg:px-8 lg:pt-8 mx-auto max-w-5xl flex items-end justify-between gap-3">
             <div class="min-w-0">
                 {% block retour %}{% endblock %}
-                <p class="mb-1 text-[13px] font-semibold uppercase tracking-[.08em] text-[#a64400]">{% block eyebrow %}{{ menu.role }}{% endblock %}</p>
+                <p class="mb-1 text-[13px] font-semibold uppercase tracking-[.08em] text-alerte">{% block eyebrow %}{{ menu.role }}{% endblock %}</p>
                 <h1 class="text-2xl font-bold leading-tight tracking-[-0.02em]">{% block page_title %}DAMS Agro{% endblock %}</h1>
             </div>
             <div class="shrink-0">{% block actions %}{% endblock %}</div>
@@ -66,15 +66,15 @@
 {# ===== Barre du bas (téléphone et tablette) : les entrées du rôle, puis « Plus » ===== #}
 {% if menu %}
 <nav aria-label="Navigation principale"
-     class="lg:hidden fixed inset-x-0 bottom-0 z-40 flex gap-1 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] bg-white border-t border-[#c2d8e0]">
+     class="lg:hidden fixed inset-x-0 bottom-0 z-40 flex gap-1 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] bg-white border-t border-bordure">
     {% for e in menu.barre %}
     <a href="{% url e.entree.url %}" {% if e.actif %}aria-current="page"{% endif %}
-       class="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-14 rounded-xl text-[13px] font-semibold {% if e.actif %}bg-[#e3eef2] text-[#005a7d]{% else %}text-[#4a6372]{% endif %}">
+       class="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-14 rounded-xl text-[13px] font-semibold {% if e.actif %}bg-action-fond text-action{% else %}text-neutre{% endif %}">
         <i class="fa-solid {{ e.entree.icone }} text-xl" aria-hidden="true"></i>{{ e.entree.libelle }}
     </a>
     {% endfor %}
     <button type="button" onclick="document.getElementById('menu-plus').showModal()" aria-haspopup="dialog"
-            class="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-14 rounded-xl text-[13px] font-semibold {% if menu.plus_actif %}bg-[#e3eef2] text-[#005a7d]{% else %}text-[#4a6372]{% endif %}">
+            class="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-14 rounded-xl text-[13px] font-semibold {% if menu.plus_actif %}bg-action-fond text-action{% else %}text-neutre{% endif %}">
         <i class="fa-solid fa-ellipsis text-xl" aria-hidden="true"></i><span>Plus{% if menu.plus_a_traiter %} <span class="ops-pastille ops-attention" style="padding: 0 6px;">{{ menu.plus_a_traiter }}</span>{% endif %}</span>
     </button>
 </nav>
@@ -82,24 +82,24 @@
 {# Menu « Plus » : feuille qui monte du bas #}
 <dialog id="menu-plus" class="modal modal-bottom" aria-label="Plus">
     <div class="modal-box max-h-[85vh] px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))] bg-white">
-        <div class="w-10 h-1 rounded bg-[#c2d8e0] mx-auto mb-2"></div>
+        <div class="w-10 h-1 rounded bg-bordure mx-auto mb-2"></div>
         <div class="flex items-center justify-between">
             <p class="text-lg font-bold">Plus</p>
             <form method="dialog"><button class="btn btn-ghost btn-square min-h-11 h-11 w-11" aria-label="Fermer"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button></form>
         </div>
         {% for titre, entrees in menu.plus %}
-        <p class="mt-4 mb-1 text-[13px] font-semibold uppercase tracking-[.08em] text-[#a64400]">{{ titre }}</p>
+        <p class="mt-4 mb-1 text-[13px] font-semibold uppercase tracking-[.08em] text-alerte">{{ titre }}</p>
         <ul>
             {% for e in entrees %}
             <li><a href="{% url e.entree.url %}" {% if e.actif %}aria-current="page"{% endif %}
-                   class="flex items-center justify-between gap-3 min-h-12 px-1 text-base font-semibold border-b border-[#c2d8e0] {% if e.actif %}text-[#005a7d]{% endif %}">
-                <span class="flex items-center gap-3"><i class="fa-solid {{ e.entree.icone }} w-5 text-center text-[#4a6372]" aria-hidden="true"></i>{{ e.entree.libelle }}{% if e.entree.compteur %} <span class="ops-pastille ops-attention">{{ e.entree.compteur }}</span>{% endif %}</span>
-                <i class="fa-solid fa-chevron-right text-sm text-[#4a6372]" aria-hidden="true"></i>
+                   class="flex items-center justify-between gap-3 min-h-12 px-1 text-base font-semibold border-b border-bordure {% if e.actif %}text-action{% endif %}">
+                <span class="flex items-center gap-3"><i class="fa-solid {{ e.entree.icone }} w-5 text-center text-neutre" aria-hidden="true"></i>{{ e.entree.libelle }}{% if e.entree.compteur %} <span class="ops-pastille ops-attention">{{ e.entree.compteur }}</span>{% endif %}</span>
+                <i class="fa-solid fa-chevron-right text-sm text-neutre" aria-hidden="true"></i>
             </a></li>
             {% endfor %}
         </ul>
         {% endfor %}
-        <p class="mt-4 mb-1 text-[13px] font-semibold uppercase tracking-[.08em] text-[#a64400]">Compte</p>
+        <p class="mt-4 mb-1 text-[13px] font-semibold uppercase tracking-[.08em] text-alerte">Compte</p>
         {% include 'interface/_compte.html' %}
     </div>
     <form method="dialog" class="modal-backdrop"><button aria-label="Fermer">Fermer</button></form>
@@ -126,7 +126,7 @@
 
 {# Nouvelle version disponible (affiché par pwa.js quand le service worker a changé) #}
 <div id="pwa-maj" class="hidden toast toast-bottom toast-center z-50 mb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:mb-4">
-    <div class="alert bg-white border border-[#c2d8e0] shadow-md text-[15px]">
+    <div class="alert bg-white border border-bordure shadow-md text-[15px]">
         <span>Une nouvelle version est disponible.</span>
         <button type="button" class="btn btn-primary min-h-11 h-11" id="pwa-maj-bouton">Mettre à jour</button>
     </div>

@@ -7,7 +7,7 @@
 {% block content %}
 <section class="ops-carte mb-3">
     <p class="ops-aide">Solde du champ</p>
-    <p class="text-3xl font-bold {% if solde < 0 %}text-[#b3261e]{% endif %}">{{ solde|floatformat:0|intcomma }} F</p>
+    <p class="text-3xl font-bold {% if solde < 0 %}text-danger{% endif %}">{{ solde|floatformat:0|intcomma }} F</p>
     <div class="grid grid-cols-2 gap-3 mt-3">
         <div><p class="ops-aide">Argent entré</p><p class="text-lg font-bold">{{ entre|floatformat:0|intcomma }} F</p></div>
         <div><p class="ops-aide">Argent sorti</p><p class="text-lg font-bold">{{ sorti|floatformat:0|intcomma }} F</p></div>

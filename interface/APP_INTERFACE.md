@@ -74,7 +74,7 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
 ## Styles
 
 Construits dans `theme/` (Node sur le poste de développement seulement) : `npm install` une fois, puis `npm run build`
-après tout changement de classes dans un gabarit. Le résultat (`static/theme/agro.css` et `static/theme/vendor/` :
+après tout changement de classes dans un gabarit. Les couleurs s'écrivent par leur nom (`text-neutre`…), liste dans [rules/INTERFACE.md](../rules/INTERFACE.md). Le résultat (`static/theme/agro.css` et `static/theme/vendor/` :
 police Hanken Grotesk, Font Awesome) est **versionné** : le serveur n'a pas besoin de Node. Une classe Tailwind
 ajoutée dans un gabarit n'existe qu'après reconstruction ; écrire les classes en entier, jamais composées à la volée.
 

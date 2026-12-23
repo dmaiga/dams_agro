@@ -18,7 +18,7 @@
     <div class="relative">
         <label for="recherche" class="sr-only">Rechercher</label>
         <input id="recherche" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher un libellé, une note" class="ops-champ !pl-11">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-neutre" aria-hidden="true"></i>
     </div>
     <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
         <label for="mois" class="sr-only">Mois</label>
@@ -51,12 +51,12 @@
     <li><a href="{% url 'depense_detail' depense.pk %}" class="ops-carte flex items-center gap-3 !py-3.5 {% if depense.est_annulee %}opacity-60{% endif %}">
         <span class="flex-1 min-w-0">
             <b class="block truncate {% if depense.est_annulee %}line-through{% endif %}">{{ depense.label }}</b>
-            <span class="text-sm text-[#4a6372]">{{ depense.operation_date|date:"d/m/Y" }} · {{ depense.amount|floatformat:0|intcomma }} F{% if depense.categorie %} · {{ depense.categorie.nom }}{% endif %}</span><br>
+            <span class="text-sm text-neutre">{{ depense.operation_date|date:"d/m/Y" }} · {{ depense.amount|floatformat:0|intcomma }} F{% if depense.categorie %} · {{ depense.categorie.nom }}{% endif %}</span><br>
             {% if depense.est_annulee %}<span class="ops-pastille ops-neutre mt-1.5">Annulée</span>
             {% elif depense.nb_modifications %}<span class="ops-pastille ops-info mt-1.5">Corrigée</span>
             {% else %}<span class="ops-pastille ops-ok mt-1.5">Enregistrée</span>{% endif %}
         </span>
-        <i class="fa-solid fa-chevron-right text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-chevron-right text-neutre" aria-hidden="true"></i>
     </a></li>
     {% empty %}
     <li class="ops-carte ops-aide">Aucune dépense ne correspond.</li>

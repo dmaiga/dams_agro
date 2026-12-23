@@ -1,11 +1,11 @@
 {# Compte (interface téléphone) : nom, mot de passe et déconnexion. Inclus dans le menu latéral et dans « Plus ». #}
 <p class="flex items-center gap-3 min-h-12 px-3 mb-1">
-    <i class="fa-solid fa-circle-user text-xl text-[#005a7d]" aria-hidden="true"></i>
-    <span class="min-w-0"><b class="block truncate">{{ request.user.full_name }}</b><span class="text-sm text-[#4a6372]">{{ request.user.phone_number }}</span></span>
+    <i class="fa-solid fa-circle-user text-xl text-action" aria-hidden="true"></i>
+    <span class="min-w-0"><b class="block truncate">{{ request.user.full_name }}</b><span class="text-sm text-neutre">{{ request.user.phone_number }}</span></span>
 </p>
-<a href="{% url 'mot_de_passe' %}" {% if request.resolver_match.view_name == 'mot_de_passe' %}aria-current="page"{% endif %} class="flex items-center gap-3 min-h-11 px-3 rounded-xl font-semibold text-[#12303d] hover:bg-[#eaf3f6]">
+<a href="{% url 'mot_de_passe' %}" {% if request.resolver_match.view_name == 'mot_de_passe' %}aria-current="page"{% endif %} class="flex items-center gap-3 min-h-11 px-3 rounded-xl font-semibold text-texte hover:bg-carte">
     <i class="fa-solid fa-key w-5 text-center" aria-hidden="true"></i>Changer le mot de passe
 </a>
-<a href="{% url 'logout' %}" data-deconnexion class="flex items-center gap-3 min-h-11 px-3 rounded-xl font-semibold text-[#b3261e] hover:bg-[#fbe4e1]">
+<a href="{% url 'logout' %}" data-deconnexion class="flex items-center gap-3 min-h-11 px-3 rounded-xl font-semibold text-danger hover:bg-danger-fond">
     <i class="fa-solid fa-right-from-bracket w-5 text-center" aria-hidden="true"></i>Se déconnecter
 </a>

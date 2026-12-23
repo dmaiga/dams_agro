@@ -19,7 +19,7 @@
     </dl>
     {% if cession.transmise_le %}<p class="ops-aide mt-3">Transmis le {{ cession.transmise_le|date:"d/m/Y à H:i" }}.</p>{% endif %}
     {% if cession.est_annulee %}<p class="ops-aide mt-3">Annulé le {{ cession.annulee_le|date:"d/m/Y à H:i" }}.</p>{% endif %}
-    {% if cession.peut_etre_renvoyee and cession.derniere_erreur %}<p class="mt-3 text-[15px] text-[#b3261e]">Raison : {{ cession.derniere_erreur }}</p>{% endif %}
+    {% if cession.peut_etre_renvoyee and cession.derniere_erreur %}<p class="mt-3 text-[15px] text-danger">Raison : {{ cession.derniere_erreur }}</p>{% endif %}
 </section>
 
 {% if cession.est_annulee %}
@@ -36,7 +36,7 @@
           onsubmit="return confirm('Annuler cet envoi ? Chez DAMS Distribution, le lot sera retiré s\'il n\'a pas encore servi.');">
         {% csrf_token %}
         <button type="submit" name="refaire" value="1" class="ops-bouton-secondaire w-full">Annuler puis renvoyer</button>
-        <button type="submit" class="ops-bouton w-full bg-white text-[#b3261e] !border-[#b3261e]">Annuler cet envoi</button>
+        <button type="submit" class="ops-bouton w-full bg-white text-danger !border-danger">Annuler cet envoi</button>
     </form>
 {% endif %}
 {% endblock %}

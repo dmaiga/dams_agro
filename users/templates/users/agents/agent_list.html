@@ -18,7 +18,7 @@
     <div class="relative">
         <label for="recherche" class="sr-only">Rechercher</label>
         <input id="recherche" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher un agent" class="ops-champ !pl-11">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-neutre" aria-hidden="true"></i>
     </div>
     <nav aria-label="Statut" class="flex flex-wrap gap-1.5">
         {% for valeur, libelle in statuts %}
@@ -34,10 +34,10 @@
     <li><a href="{% url 'agent_update' agent.pk %}" class="ops-carte flex items-center gap-3 !py-3.5">
         <span class="flex-1 min-w-0">
             <b class="block">{{ agent.prenom }} {{ agent.nom }}</b>
-            {% if agent.telephone %}<span class="text-sm text-[#4a6372]">{{ agent.telephone }}</span><br>{% endif %}
+            {% if agent.telephone %}<span class="text-sm text-neutre">{{ agent.telephone }}</span><br>{% endif %}
             <span class="ops-pastille {% if agent.actif %}ops-ok{% else %}ops-neutre{% endif %} mt-1.5">{% if agent.actif %}Actif{% else %}Inactif{% endif %}</span>
         </span>
-        <i class="fa-solid fa-chevron-right text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-chevron-right text-neutre" aria-hidden="true"></i>
     </a></li>
     {% empty %}
     <li class="ops-carte ops-aide">Aucun agent ne correspond.</li>

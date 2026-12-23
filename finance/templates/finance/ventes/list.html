@@ -18,7 +18,7 @@
     <div class="relative">
         <label for="recherche" class="sr-only">Rechercher</label>
         <input id="recherche" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher un produit, un commentaire" class="ops-champ !pl-11">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-neutre" aria-hidden="true"></i>
     </div>
     <div class="flex gap-2">
         <label for="mois" class="sr-only">Mois</label>
@@ -44,14 +44,14 @@
     <li><a href="{% url 'vente_detail' vente.pk %}" class="ops-carte flex items-center gap-3 !py-3.5 {% if vente.est_annulee %}opacity-60{% endif %}">
         <span class="flex-1 min-w-0">
             <b class="block {% if vente.est_annulee %}line-through{% endif %}">{% if vente.produit_vendu %}{{ vente.produit_vendu.nom_affiche }}{% else %}{{ vente.label }}{% endif %}{% if vente.quantity %}, {{ vente.quantity|floatformat:"-2" }}{% endif %}</b>
-            <span class="text-sm text-[#4a6372]">{{ vente.operation_date|date:"d/m/Y" }} · {{ vente.amount|floatformat:0|intcomma }} F{% if vente.unit_price %} ({{ vente.unit_price|floatformat:"-2"|intcomma }} F l'unité){% endif %}</span><br>
+            <span class="text-sm text-neutre">{{ vente.operation_date|date:"d/m/Y" }} · {{ vente.amount|floatformat:0|intcomma }} F{% if vente.unit_price %} ({{ vente.unit_price|floatformat:"-2"|intcomma }} F l'unité){% endif %}</span><br>
             {% if vente.est_annulee %}<span class="ops-pastille ops-neutre mt-1.5">Annulée</span>
             {% elif not vente.produit_vendu %}<span class="ops-pastille ops-attention mt-1.5">Produit à préciser</span>
             {% elif vente.unit_price is None %}<span class="ops-pastille ops-attention mt-1.5">Prix à vérifier</span>
             {% elif vente.nb_modifications %}<span class="ops-pastille ops-info mt-1.5">Corrigée</span>
             {% else %}<span class="ops-pastille ops-ok mt-1.5">Enregistrée</span>{% endif %}
         </span>
-        <i class="fa-solid fa-chevron-right text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-chevron-right text-neutre" aria-hidden="true"></i>
     </a></li>
     {% empty %}
     <li class="ops-carte ops-aide">Aucune vente ne correspond.</li>

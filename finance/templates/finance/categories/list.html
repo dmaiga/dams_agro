@@ -10,7 +10,7 @@
     <p class="ops-aide mb-1">Proposées à la saisie d'une dépense.</p>
     <ul>
         {% for c in proposees %}
-        <li class="flex items-center justify-between gap-2 py-3 border-b border-[#c2d8e0] last:border-b-0">
+        <li class="flex items-center justify-between gap-2 py-3 border-b border-bordure last:border-b-0">
             <b>{{ c.nom }}</b><span class="ops-aide">{{ c.nb_operations }} dépense{{ c.nb_operations|pluralize }}</span>
         </li>
         {% empty %}
@@ -31,7 +31,7 @@
     <p class="ops-aide mb-1">Non proposées pour une dépense (revenus, stock).</p>
     <ul>
         {% for c in autres %}
-        <li class="flex items-center justify-between gap-2 py-3 border-b border-[#c2d8e0] last:border-b-0">
+        <li class="flex items-center justify-between gap-2 py-3 border-b border-bordure last:border-b-0">
             <span>{{ c.nom }}</span><span class="ops-aide">{{ c.get_usage_type_display }}</span>
         </li>
         {% endfor %}

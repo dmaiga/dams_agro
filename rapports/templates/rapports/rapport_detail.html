@@ -19,7 +19,7 @@
     <p class="ops-eyebrow">Agents présents</p>
     <ul class="mt-1">
         {% for p in participants %}
-        <li class="py-3 border-b border-[#c2d8e0] last:border-b-0">
+        <li class="py-3 border-b border-bordure last:border-b-0">
             <b>{{ p.agent }}</b>
             <p class="ops-aide mt-0.5">Implication {{ p.implication }} ({{ p.implication_libelle }}), maîtrise {{ p.maitrise }} ({{ p.maitrise_libelle }})</p>
             {% if p.observation %}<p class="ops-aide">{{ p.observation }}</p>{% endif %}

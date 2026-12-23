@@ -9,29 +9,29 @@
 /* Interface opérations (base_operations.html) : composants communs, d'après le design system Antarès.
    Contrôles de 48 px, texte de donnée de 14 px au moins. */
 @layer components {
-  .ops-carte { @apply bg-white border border-[#c2d8e0] rounded-[18px] p-4; }
-  .ops-eyebrow { @apply text-[13px] font-semibold uppercase tracking-[.08em] text-[#a64400]; }
+  .ops-carte { @apply bg-white border border-bordure rounded-[18px] p-4; }
+  .ops-eyebrow { @apply text-[13px] font-semibold uppercase tracking-[.08em] text-alerte; }
   .ops-titre { @apply text-[19px] font-bold leading-snug; }
-  .ops-aide { @apply text-sm text-[#4a6372]; }
+  .ops-aide { @apply text-sm text-neutre; }
   .ops-libelle { @apply block mb-1.5 text-[15px] font-semibold; }
-  .ops-champ { @apply w-full min-h-12 px-3.5 py-3 border border-[#6f8f9d] rounded-xl bg-white text-base text-[#12303d]
-               focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[#0075a1]; }
+  .ops-champ { @apply w-full min-h-12 px-3.5 py-3 border border-bordure-champ rounded-xl bg-white text-base text-texte
+               focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-action-plein; }
   /* Champ date : sur téléphone (Safari surtout), le sélecteur natif impose sa largeur et sort de la carte. */
   .ops-champ[type="date"], .ops-champ[type="datetime-local"], .ops-champ[type="time"] {
     @apply block min-w-0 max-w-full appearance-none text-left; }
   .ops-champ::-webkit-date-and-time-value { @apply text-left; }
   .ops-bouton { @apply inline-flex items-center justify-center gap-2 min-h-12 px-6 py-3 rounded-[10px] text-base font-semibold
-                border-2 border-[#0075a1] no-underline; }
-  .ops-bouton-principal { @apply ops-bouton bg-[#0075a1] text-white hover:bg-[#086086] disabled:opacity-50 disabled:cursor-not-allowed; }
-  .ops-bouton-secondaire { @apply ops-bouton bg-white text-[#005a7d] hover:bg-[#eaf3f6]; }
+                border-2 border-action-plein no-underline; }
+  .ops-bouton-principal { @apply ops-bouton bg-action-plein text-white hover:bg-action-plein-survol disabled:opacity-50 disabled:cursor-not-allowed; }
+  .ops-bouton-secondaire { @apply ops-bouton bg-white text-action hover:bg-carte; }
   .ops-pastille { @apply inline-block whitespace-nowrap rounded-full px-3 py-0.5 text-[13px] font-semibold; }
-  .ops-ok { @apply bg-[#e3f3ea] text-[#1f7a4d]; }
-  .ops-attention { @apply bg-[#fce3cc] text-[#a64400]; }
-  .ops-info { @apply bg-[#e3eef2] text-[#005a7d]; }
-  .ops-neutre { @apply bg-[#eaeef0] text-[#4a6372]; }
+  .ops-ok { @apply bg-ok-fond text-ok; }
+  .ops-attention { @apply bg-alerte-fond text-alerte; }
+  .ops-info { @apply bg-action-fond text-action; }
+  .ops-neutre { @apply bg-neutre-fond text-neutre; }
 
   /* Liste avec recherche (core/static/core/searchable-select.js) à la taille des champs des opérations */
-  .ops .ss-btn { @apply min-h-12 px-3.5 text-base rounded-xl border-[#6f8f9d]; }
+  .ops .ss-btn { @apply min-h-12 px-3.5 text-base rounded-xl border-bordure-champ; }
   .ops .ss-input { @apply min-h-11 text-base; }
   .ops .ss-list li { @apply py-2.5 text-base; }
 }
@@ -42,14 +42,14 @@
   .ops .form-control, .ops .form-select { @apply ops-champ; }
   .ops textarea.form-control { @apply min-h-[6rem]; }
   .ops .form-check-input[type="checkbox"] { @apply checkbox checkbox-primary; }
-  .ops .errorlist { @apply mt-1 text-sm text-[#b3261e]; }
+  .ops .errorlist { @apply mt-1 text-sm text-danger; }
   .ops-tableau { @apply w-full text-[15px] border-collapse; }
-  .ops-tableau th { @apply text-left text-sm font-semibold text-[#4a6372] px-3 py-2 border-b border-[#c2d8e0] bg-[#eaf3f6]; }
-  .ops-tableau td { @apply px-3 py-2.5 border-b border-[#c2d8e0] align-middle; }
+  .ops-tableau th { @apply text-left text-sm font-semibold text-neutre px-3 py-2 border-b border-bordure bg-carte; }
+  .ops-tableau td { @apply px-3 py-2.5 border-b border-bordure align-middle; }
   .ops-tableau .nombre { @apply text-right whitespace-nowrap; }
-  .ops-tableau tr.groupe td { @apply bg-[#e3eef2] font-bold text-[#005a7d]; }
-  .ops-onglet { @apply inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full border text-[15px] font-semibold bg-white border-[#c2d8e0] text-[#12303d]; }
-  .ops-onglet-actif { @apply bg-[#005a7d] border-[#005a7d] text-white; }
+  .ops-tableau tr.groupe td { @apply bg-action-fond font-bold text-action; }
+  .ops-onglet { @apply inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full border text-[15px] font-semibold bg-white border-bordure text-texte; }
+  .ops-onglet-actif { @apply bg-action border-action text-white; }
 }
 
 /* Volet repliable : le chevron (.ops-chevron dans le summary) dit qu'il se déplie, et se retourne une fois ouvert. */

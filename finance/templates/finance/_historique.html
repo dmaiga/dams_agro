@@ -3,7 +3,7 @@
     <p class="ops-eyebrow">Historique</p>
     <ul class="mt-1">
         {% for ligne in historique %}
-        <li class="py-3 border-b border-[#c2d8e0]">
+        <li class="py-3 border-b border-bordure">
             <b>{{ ligne.get_action_display }}</b> <span class="ops-aide">le {{ ligne.date_action|date:"d/m/Y à H:i" }}{% if ligne.utilisateur %}, par {{ ligne.utilisateur.full_name }}{% endif %}</span>
             {% for cle, avant, apres in ligne.changements %}
             <p class="text-[15px]">{{ cle|capfirst }} : {{ avant }} → <b>{{ apres }}</b></p>

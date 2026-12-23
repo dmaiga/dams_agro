@@ -1,15 +1,14 @@
 {# Note de 1 à 5 en boutons (implication ou maîtrise d'un agent présent) : {% include 'rapports/_echelle.html' with champ=p.implication %} #}
 <fieldset data-echelle>
-    <legend class="mb-1.5 text-[15px] font-semibold">{{ champ.label }} : <span class="text-[#005a7d]" data-echelle-libelle></span></legend>
+    <legend class="mb-1.5 text-[15px] font-semibold">{{ champ.label }} : <span class="text-action" data-echelle-libelle></span></legend>
     <div class="flex gap-1.5">
         {% for choix in champ %}
         <label class="flex-1">
             <input type="radio" name="{{ champ.html_name }}" value="{{ choix.data.value }}" id="{{ choix.id_for_label }}"
-                   data-libelle="{{ choix.choice_label }}" {% if choix.data.selected %}checked{% endif %} class="peer sr-only">
-            <span class="flex items-center justify-center min-h-12 rounded-[10px] border border-[#6f8f9d] bg-white text-[17px] font-semibold cursor-pointer
-                         peer-checked:bg-[#0075a1] peer-checked:border-[#0075a1] peer-checked:text-white
-                         peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0075a1]"
-                  title="{{ choix.choice_label }}">{{ choix.data.value }}</span>
+                   data-libelle="{{ choix.choice_label }}" aria-label="{{ choix.choice_label }}" {% if choix.data.selected %}checked{% endif %} class="peer sr-only">
+            <span class="flex items-center justify-center min-h-12 rounded-[10px] border border-bordure-champ bg-white text-[17px] font-semibold cursor-pointer
+                         peer-checked:bg-action-plein peer-checked:border-action-plein peer-checked:text-white
+                         peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action-plein">{{ choix.data.value }}</span>
         </label>
         {% endfor %}
     </div>

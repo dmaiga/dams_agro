@@ -17,7 +17,7 @@
     {% include 'interface/_choix_produit.html' with champ=form.produit %}
     {% include 'interface/_champ.html' with champ=form.quantite %}
     {% include 'interface/_champ.html' with champ=form.prix_cession %}
-    <p class="ops-carte !bg-[#eaf3f6] !border-0 !py-3 -mt-2 mb-4 text-[15px]" hidden data-prix-conseille></p>
+    <p class="ops-carte !bg-carte !border-0 !py-3 -mt-2 mb-4 text-[15px]" hidden data-prix-conseille></p>
     {% include 'interface/_champ.html' with champ=form.date_cession %}
 
     <button type="submit" class="ops-bouton-principal w-full"><i class="fa-solid fa-truck" aria-hidden="true"></i>Envoyer à la distribution</button>

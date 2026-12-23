@@ -21,6 +21,7 @@ Application Django interne de la société de production (le champ) : cultures e
 | Tu veux | Ouvre |
 |---|---|
 | Savoir comment on code ici | [rules/CONVENTIONS.md](rules/CONVENTIONS.md) |
+| Faire un écran comme les autres (couleurs, écarts) | [rules/INTERFACE.md](rules/INTERFACE.md) |
 | Savoir ce qui reste à faire | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Comprendre comment c'est construit | [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) |
 | Vérifier la sécurité, les sauvegardes | [docs/architecture/SECURITY.md](docs/architecture/SECURITY.md) |

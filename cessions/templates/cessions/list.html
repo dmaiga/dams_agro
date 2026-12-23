@@ -19,7 +19,7 @@
     <div class="relative">
         <label for="recherche" class="sr-only">Rechercher</label>
         <input id="recherche" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher un produit" class="ops-champ !pl-11">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-[#4a6372]" aria-hidden="true"></i>
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-neutre" aria-hidden="true"></i>
     </div>
     <nav aria-label="État" class="flex flex-wrap gap-1.5">
         {% for valeur, libelle in etats %}
@@ -36,10 +36,10 @@
         <a href="{% url 'cession_detail' cession.pk %}" class="flex items-center gap-3">
             <span class="flex-1 min-w-0">
                 <b class="block {% if cession.est_annulee %}line-through{% endif %}">{{ cession.produit.nom_affiche }}, {% quantite_unite cession.produit cession.quantite %}</b>
-                <span class="text-sm text-[#4a6372]">{{ cession.date_cession|date:"d/m/Y" }}{% if cession.peut_etre_renvoyee and cession.derniere_erreur %} · {{ cession.derniere_erreur }}{% endif %}</span><br>
+                <span class="text-sm text-neutre">{{ cession.date_cession|date:"d/m/Y" }}{% if cession.peut_etre_renvoyee and cession.derniere_erreur %} · {{ cession.derniere_erreur }}{% endif %}</span><br>
                 {% include 'cessions/_statut.html' %}
             </span>
-            <i class="fa-solid fa-chevron-right text-[#4a6372]" aria-hidden="true"></i>
+            <i class="fa-solid fa-chevron-right text-neutre" aria-hidden="true"></i>
         </a>
         {% if cession.peut_etre_renvoyee %}
         <form method="post" action="{% url 'cession_renvoyer' cession.pk %}" class="mt-3">

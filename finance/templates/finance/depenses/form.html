@@ -20,7 +20,7 @@
     {% include 'interface/_champ.html' with champ=form.amount %}
 
     <details class="mb-4" {% if form.quantity.value or form.unit_price.value or form.quantity.errors or form.unit_price.errors %}open{% endif %}>
-        <summary class="list-none flex items-center justify-between min-h-11 cursor-pointer font-semibold text-[#005a7d]">
+        <summary class="list-none flex items-center justify-between min-h-11 cursor-pointer font-semibold text-action">
             Quantité et prix unitaire (facultatif)<i class="fa-solid fa-chevron-down ops-chevron" aria-hidden="true"></i>
         </summary>
         <p class="ops-aide mb-3">Donnés ensemble, ils calculent le montant. Videz-les pour saisir le montant seul.</p>

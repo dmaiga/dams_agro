@@ -13,6 +13,33 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: { sans: ['"Hanken Grotesk"', 'Helvetica', 'Arial', 'sans-serif'] },
+      // Charte nommée, mêmes noms et valeurs que dams (theme/tailwind.config.js, variables --ds-*).
+      // Une couleur s'écrit par son nom (text-neutre, border-bordure), jamais en valeur (text-[#4a6372]).
+      colors: {
+        'texte': '#12303d',
+        'fond': '#e3ecef',
+        'surface': '#fbfcfd',
+        'bordure': '#c2d8e0',
+        'action': '#005a7d',
+        'action-fond': '#e3eef2',
+        'action-plein': '#0075a1',
+        'action-plein-survol': '#086086',
+        'ok': '#1f7a4d',
+        'ok-fond': '#e3f3ea',
+        'ok-bordure': '#a7d7b6',
+        'alerte': '#a64400',
+        'alerte-fond': '#fce3cc',
+        'alerte-bordure': '#f3b98f',
+        'danger': '#b3261e',
+        'danger-fond': '#fbe4e1',
+        'neutre': '#4a6372',
+        'neutre-fond': '#eaeef0',
+        'carte': '#eaf3f6',
+        'fond-operations': '#d8eaec',
+        'bordure-champ': '#6f8f9d',
+        'bordure-douce': '#cfe3ea',
+        'survol': '#f3f8fa',
+      },
     },
   },
   plugins: [require('daisyui')],
