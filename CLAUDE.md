@@ -1,9 +1,9 @@
 # DAMS Agro (`dams_champs`)
 
-Application Django interne de la société de production (le champ) : cultures et récoltes, finance du champ, rapports des superviseurs, engagements avec DAMS Distribution, cessions de produits à DAMS Distribution (`dams`, dépôt voisin).
+Application Django interne de la société de production (le champ) : finance du champ (ventes et dépenses), rapports des superviseurs, cessions de produits à DAMS Distribution (`dams`, dépôt voisin).
 
 ## Projet lié : DAMS Distribution
-Les deux applications communiquent (API engagements, cessions). Le dépôt `dams` se trouve dans `C:\projets\work\projet-antares\dams` (chemin relatif : `../dams`). Avant de modifier un contrat d'échange, lire son `CLAUDE.md` et `docs/api/README.md` pour garder les deux côtés cohérents.
+Les deux applications communiquent (cessions vers `dams`, lecture de l'API de ce dépôt par `dams`). Le dépôt `dams` se trouve dans `C:\projets\work\projet-antares\dams` (chemin relatif : `../dams`). Avant de modifier un contrat d'échange, lire son `CLAUDE.md` et `docs/api/README.md` pour garder les deux côtés cohérents.
 
 ## Où lire
 - Règles : [rules/CONVENTIONS.md](rules/CONVENTIONS.md)

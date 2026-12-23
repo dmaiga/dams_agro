@@ -11,18 +11,6 @@ from cessions.api_views import (
     CessionDetailAPIView,
     CessionListAPIView,
 )
-from cultures.api_views import (
-    BaseConnaissancesAPIView,
-    FicheCultureDetailAPIView,
-    FicheCultureListAPIView,
-    RapportCultureListAPIView,
-)
-from engagements.api_views import (
-    EngagementDashboardAPIView,
-    EngagementDetailAPIView,
-    EngagementListCreateAPIView,
-    RemboursementListCreateAPIView,
-)
 from finance.api_views import (
     CategorieListAPIView,
     DashboardAPIView,
@@ -51,17 +39,7 @@ urlpatterns = [
     path('rapports/<int:pk>/', RapportDetailAPIView.as_view(), name='rapport'),
     path('superviseurs/', SuperviseurListAPIView.as_view(), name='superviseurs'),
 
-    # Cultures (lecture ; « rapports/ » et « connaissances/ » avant « <pk>/ »)
-    path('cultures/', FicheCultureListAPIView.as_view(), name='cultures'),
-    path('cultures/connaissances/', BaseConnaissancesAPIView.as_view(), name='cultures_connaissances'),
-    path('cultures/rapports/', RapportCultureListAPIView.as_view(), name='cultures_rapports'),
-    path('cultures/<int:pk>/', FicheCultureDetailAPIView.as_view(), name='culture'),
 
-    # Engagements superviseur ↔ champ (lecture et écriture par DAMS Distribution)
-    path('engagements/', EngagementListCreateAPIView.as_view(), name='engagements'),
-    path('engagements/dashboard/', EngagementDashboardAPIView.as_view(), name='engagements_dashboard'),
-    path('engagements/<int:pk>/', EngagementDetailAPIView.as_view(), name='engagement'),
-    path('engagements/<int:pk>/remboursements/', RemboursementListCreateAPIView.as_view(), name='remboursements'),
 
     # Envois au champ → distribution (lecture)
     path('cessions/', CessionListAPIView.as_view(), name='cessions'),

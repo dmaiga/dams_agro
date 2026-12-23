@@ -3,8 +3,8 @@
 Le produit est reconnu dans le libellé (sans accents ni majuscules, fautes connues comprises : « conbre »). Il est
 repris s'il existe déjà dans la liste (même nom sans accents ni majuscules), sinon créé. Le libellé ne change pas ;
 la reprise est inscrite à l'historique de la vente. Une vente dont le produit n'est pas reconnu reste sans produit :
-l'écran la signale « Produit à préciser » et sa correction permet de le choisir. Les opérations créées par un
-engagement ne sont pas des ventes et ne sont pas touchées.
+l'écran la signale « Produit à préciser » et sa correction permet de le choisir. (Le filtre qui écartait les
+opérations créées par un engagement est retiré avec l'app engagements, le 23/12/2026 : il n'y en a jamais eu.)
 """
 import unicodedata
 
@@ -49,8 +49,7 @@ def reprendre(apps, schema_editor):
 
     produits = {_simple(p.nom): p for p in ProduitAgricole.objects.all()}
     maintenant = timezone.now()
-    ventes = Operation.objects.filter(operation_type='revenu', produit_vendu__isnull=True,
-                                      engagement_origine__isnull=True, remboursement_origine__isnull=True)
+    ventes = Operation.objects.filter(operation_type='revenu', produit_vendu__isnull=True)
     for vente in ventes:
         nom = produit_du_libelle(vente.label)
         if nom is None:
@@ -75,7 +74,6 @@ class Migration(migrations.Migration):
     dependencies = [
         ('finance', '0014_operation_produit_vendu'),
         ('cessions', '0003_unite_et_annulation'),
-        ('engagements', '0001_initial'),
     ]
 
     operations = [

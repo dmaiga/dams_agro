@@ -1,7 +1,7 @@
 """Accès à l'API (/api/) : réservée à DAMS Distribution, par la clé partagée `DAMS_DISTRIBUTION_API_KEY`.
 
 Règle par défaut de toute l'API (REST_FRAMEWORK, settings.py) : lectures (tableau de bord, opérations, catégories,
-rapports, cultures, envois) comme écritures (engagements). Pas de session : un navigateur connecté n'y a pas accès
+rapports, envois). Pas de session : un navigateur connecté n'y a pas accès
 non plus. La même clé est envoyée par `dams` (analyse_champ/services.py) dans l'en-tête X-Api-Key."""
 import hmac
 

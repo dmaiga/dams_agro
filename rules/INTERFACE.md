@@ -32,4 +32,3 @@ Les mêmes que dams : mêmes noms et mêmes valeurs, déclarés dans `theme/tail
 
 ## Écarts au skill
 - Page de connexion : elle affiche ses messages elle-même, n'ayant pas de gabarit parent. (2026-12-23)
-- Ancien gabarit Bootstrap `users/templates/base.html` (Bootstrap et Font Awesome par CDN, `transition: all`, classe composée) : il ne sert plus qu'aux pages des cultures et des engagements, hors du périmètre ; il disparaît avec elles. (2026-12-23)

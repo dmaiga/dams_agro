@@ -52,8 +52,6 @@ def etat(operation):
 
 
 def _verifier_modifiable(operation):
-    if operation.est_generee:
-        raise ValidationError("Cette opération vient d'un engagement : elle se gère depuis l'engagement.")
     if operation.est_annulee:
         raise ValidationError("Cette opération est annulée : elle ne se modifie plus.")
 
@@ -114,10 +112,9 @@ MOTIF_REPRISE = "Reprise des ventes saisies en texte libre : produit reconnu dan
 
 def operations_saisies(types):
     """Opérations saisies au champ de ces types, de la plus récente à la plus ancienne, annulées comprises (elles
-    restent visibles). Les opérations créées par un engagement n'en sont pas. `nb_modifications` compte les
+    restent visibles). `nb_modifications` compte les
     corrections (pas la reprise du produit)."""
-    return (Operation.objects.filter(operation_type__in=types, engagement_origine__isnull=True,
-                                     remboursement_origine__isnull=True)
+    return (Operation.objects.filter(operation_type__in=types)
             .select_related('produit_vendu', 'categorie')
             .annotate(nb_modifications=Count('historique', filter=Q(
                 historique__action=HistoriqueOperation.MODIFICATION) & ~Q(historique__motif=MOTIF_REPRISE)))

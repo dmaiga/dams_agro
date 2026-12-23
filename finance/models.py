@@ -146,8 +146,8 @@ class Operation(models.Model):
         blank=True
     )
 
-    # Montant saisi directement (dépense sans quantité ni prix, opération
-    # générée par un engagement) : sinon il vaut quantité × prix unitaire.
+    # Montant saisi directement (dépense sans quantité ni prix) : sinon il vaut
+    # quantité × prix unitaire.
     is_manual_amount = models.BooleanField(
         default=False
     )
@@ -214,10 +214,6 @@ class Operation(models.Model):
     def __str__(self):
         return self.label
 
-    @property
-    def est_generee(self):
-        """Opération créée par un engagement : elle se gère depuis l'engagement, pas ici."""
-        return self.engagement_origine.exists() or self.remboursement_origine.exists()
 
 
 class HistoriqueOperation(models.Model):

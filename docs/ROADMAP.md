@@ -46,6 +46,7 @@ Sans la partie cultures, sans unité affichée, sans stock ni répartition entre
 - [x] Page de connexion dans l'interface téléphone (thème Antarès, comme la page de connexion de `dams`), à la place de l'ancien gabarit Bootstrap (`users/templates/base_auth.html`, retiré) ; retour à la page demandée après connexion (demande du 22/12/2026)
 - [x] App `cultures` : hors périmètre (décision du 21/12/2026), code et données gardés tant que `dams` lit `/api/cultures/`
 - [x] Retouches des formulaires (22/12/2026) : listes déroulantes avec recherche, interrupteurs (nouveau produit, commentaire, note, problème), motif obligatoire des corrections, prix de cession conseillé, rapport en 3 étapes sans résultat, agent créé avec prénom, nom, téléphone et désactivation confirmée, œil sur tous les mots de passe
+- [x] Engagements et cultures retirés le 23/12/2026 (apps, écrans, API, tables par `finance/0017`), avec l'ancien gabarit Bootstrap : jamais utilisés en production, `dams` ne s'en sert plus.
 
 ## Socle (en parallèle, au fil de l'eau)
 - [x] Endpoints `/api/` authentifiés par clé, lectures comprises ; `dams` envoie la clé (22/12/2026)

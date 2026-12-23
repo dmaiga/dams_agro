@@ -15,7 +15,7 @@ from interface.services.liste import mois_demande, paginer
 
 
 def _vente(pk):
-    """Une vente (revenu saisi au champ) ; une avance d'engagement ou une dépense donne 404."""
+    """Une vente (revenu saisi au champ) ; une dépense donne 404."""
     return get_object_or_404(ventes(), pk=pk)
 
 

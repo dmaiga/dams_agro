@@ -27,8 +27,6 @@ Authentification par numéro de téléphone (pas de username).
 **Relations inverses issues des autres apps :**
 - `agents` → Agent supervisés (`related_name="agents"` sur Agent.superviseur)
 - `rapports` → RapportJournalier créés
-- `fiches_culture` → FicheCulture créées
-- `demandes_culture` → (deprecated, remplacé par `fiches_culture`)
 
 **Gestionnaire personnalisé :** `UserManager`
 - `create_user(phone_number, password, ...)` — validation + hash du mot de passe

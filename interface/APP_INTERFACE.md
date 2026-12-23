@@ -7,8 +7,8 @@ avec Tailwind et DaisyUI, reprise de l'interface des opérations de `dams` (`../
 pour que les deux applications se ressemblent. Écrans de référence : `docs/design/maquette/`, sans la partie cultures ni
 le stock (décisions du 21/12/2026).
 
-Les pages migrent lot par lot (3.1 responsable technique, 3.2 ventes, 3.3 reste du financier). Tant qu'une page n'est
-pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`).
+Les pages ont migré lot par lot (3.1 responsable technique, 3.2 ventes, 3.3 reste du financier). L'ancien gabarit
+Bootstrap (`users/templates/base.html`) est supprimé le 23/12/2026 avec les cultures et les engagements.
 
 ## Socle (lot 3.0)
 
@@ -19,7 +19,7 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
   n'emploie aucune classe Bootstrap et n'affiche pas les messages elle-même.
 - **Menu** `services/menu.py` : une seule source, par `type_user`.
   - Responsable financier (`finance`) : Accueil, Ventes, Dépenses, Envois (pastille : envois en échec) ; « Plus » :
-    Argent (Catégories, Engagements : ancien écran, remboursements à saisir côté champ), Suivi (Historique). « Argent payé par la distribution » et la répartition entre agents
+    Argent (Catégories), Suivi (Historique). « Argent payé par la distribution » et la répartition entre agents
     des maquettes sont hors périmètre (décisions du 21/12/2026).
   - Responsable technique (`superviseur`) : Accueil, Rapports, Agents.
   - Autre compte : pas de menu.
@@ -65,11 +65,11 @@ pas migrée, elle garde l'ancien gabarit Bootstrap (`users/templates/base.html`)
   dépenses saisies, leurs corrections (ce qui a changé, avant → après, motif) et annulations, envois (en échec,
   annulés), du plus récent au plus ancien ; onglets Tout, Ventes, Dépenses, Envois (`?genre=`), recherche, 20 par
   page. Chaque ligne montre les valeurs de son moment : l'état d'origine se retrouve en remontant les « avant » de
-  l'historique. La reprise du produit des anciennes ventes et les opérations d'engagement n'y figurent pas.
+  l'historique. La reprise du produit des anciennes ventes n'y figure pas.
 - **Étape 4** : page de connexion (`users/login.html`), page d'un compte sans rôle (`interface/sans_role.html`). Les
   anciens écrans Bootstrap de la finance (liste de toutes les opérations, stock, produits, répartition) sont
-  retirés ; `/finance/` mène à l'historique. Seuls les écrans des cultures (hors périmètre) et des engagements (gardés
-  tels quels) restent sur l'ancien gabarit `users/templates/base.html`, hors du menu.
+  retirés ; `/finance/` mène à l'historique. Les écrans des cultures et des engagements, derniers sur l'ancien gabarit, sont
+  retirés le 23/12/2026 avec leurs apps.
 
 ## Styles
 

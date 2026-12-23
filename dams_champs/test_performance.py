@@ -11,18 +11,15 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from cessions.models import Cession, ProduitAgricole
-from engagements.services import creer_engagement, enregistrer_remboursement
 from finance.models import Categorie, HistoriqueOperation, Operation
 from rapports.models import ParticipationAgent, RapportJournalier
 from users.models import Agent, User
 
 PAGES_FINANCE = ['/accueil/', '/finance/ventes/', '/finance/depenses/', '/cessions/', '/historique/',
-                 '/finance/categories/', '/finance/ventes/nouvelle/', '/finance/depenses/nouvelle/', '/cessions/creer/',
-                 '/engagements/']
+                 '/finance/categories/', '/finance/ventes/nouvelle/', '/finance/depenses/nouvelle/', '/cessions/creer/']
 PAGES_TECHNIQUE = ['/accueil/', '/users/agents/', '/rapports/', '/rapports/nouveau/']
 API = ['/api/v1/dashboard/', '/api/v1/operations/', '/api/v1/categories/', '/api/v1/rapports/',
-       '/api/v1/superviseurs/', '/api/v1/cessions/', '/api/v1/cessions/dashboard/', '/api/v1/engagements/',
-       '/api/v1/engagements/dashboard/', '/api/v1/cultures/', '/api/v1/cultures/connaissances/']
+       '/api/v1/superviseurs/', '/api/v1/cessions/', '/api/v1/cessions/dashboard/']
 
 
 def peupler(n):
@@ -42,9 +39,6 @@ def peupler(n):
         r = RapportJournalier.objects.create(superviseur=tech, date=date(2026, 12, 1) - timedelta(days=i),
                                              activite_realisee='x')
         ParticipationAgent.objects.create(rapport=r, agent=a)
-        e = creer_engagement(nature='avance_tresorerie', montant_initial=Decimal('100'), label='e',
-                             reference_superviseur='S')
-        enregistrer_remboursement(engagement=e, montant=Decimal('10'))
     return finance, tech
 
 
@@ -69,10 +63,9 @@ class PasDeRequeteParLigneTests(TestCase):
         self.client.force_login(finance)
         depense = Operation.objects.filter(operation_type='depense').first()
         rapport = RapportJournalier.objects.first()
-        engagement = Operation.objects.filter(engagement_origine__isnull=False).first().engagement_origine.first()
         pages = {'vente detail': f'/finance/ventes/{vente.pk}/', 'vente corriger': f'/finance/ventes/{vente.pk}/corriger/',
-                 'depense detail': f'/finance/depenses/{depense.pk}/', 'engagement detail': f'/engagements/{engagement.pk}/',
-                 'api operation': f'/api/v1/operations/{vente.pk}/', 'api engagement': f'/api/v1/engagements/{engagement.pk}/'}
+                 'depense detail': f'/finance/depenses/{depense.pk}/',
+                 'api operation': f'/api/v1/operations/{vente.pk}/'}
         for nom, url in pages.items():
             if url.startswith('/api/'):
                 self.client.logout()

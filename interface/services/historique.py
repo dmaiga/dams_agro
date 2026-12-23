@@ -2,7 +2,7 @@
 
 Ventes et dépenses saisies, leurs corrections et annulations (`finance.HistoriqueOperation`), envois à DAMS
 Distribution et leurs annulations. La reprise du produit des anciennes ventes n'est pas une correction et n'y
-figure pas ; les opérations créées par un engagement non plus (elles se gèrent depuis l'engagement)."""
+figure pas."""
 from dataclasses import dataclass
 from datetime import datetime
 

@@ -4,15 +4,15 @@
 
 ## 1. Classification des données
 - Comptes (`users.User`) et agents (`users.Agent`) : nom, téléphone. Confidentiel.
-- Finance du champ, engagements, cessions : Interne.
-- Cultures et rapports : Interne.
+- Finance du champ, cessions : Interne.
+- Rapports : Interne.
 
 ## 2. Sécurité applicative
-- Contrôle de rôle sur les vues `engagements` et `cessions` : OK.
+- Contrôle de rôle sur les vues `cessions` : OK.
 - Contrôle de rôle sur les vues `finance` (`finance_requise`) et sur celles du responsable technique, rapports et
   agents (`technique_requise`, données filtrées sur le compte connecté) : OK.
 - Contrôle du propriétaire sur `production_update` : N/A (répartition entre agents supprimée le 22/12/2026).
-- Écritures liées atomiques (rapport et présences, engagement et opération, remboursement verrouillé) : OK.
+- Écritures liées atomiques (rapport et présences ; correction et historique d'une opération) : OK.
 - Autres points du référentiel : à évaluer.
 
 ## 3. Accès et exposition

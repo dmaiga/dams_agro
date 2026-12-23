@@ -1,6 +1,6 @@
 # DAMS Agro (`dams_champs`)
 
-Application Django interne de la société de production (le champ) : cultures et récoltes, finance du champ, rapports des superviseurs, engagements avec DAMS Distribution, cessions de produits à DAMS Distribution.
+Application Django interne de la société de production (le champ) : finance du champ (ventes et dépenses), rapports des superviseurs, cessions de produits à DAMS Distribution.
 
 ## Installer et lancer
 - Prérequis : Python 3.12 ou plus récent, dans un environnement virtuel propre au projet : `python -m venv venv`, puis
@@ -29,7 +29,7 @@ Application Django interne de la société de production (le champ) : cultures e
 | Retrouver pourquoi on a décidé X | [docs/JOURNAL_DECISIONS.md](docs/JOURNAL_DECISIONS.md) |
 | Voir les erreurs déjà rencontrées | [docs/JOURNAL_INCIDENTS.md](docs/JOURNAL_INCIDENTS.md) |
 | Lire un audit | [docs/audits/](docs/audits/) |
-| Le détail d'une app | `APP_<NOM>.md` à la racine de l'app : [cessions](cessions/APP_CESSIONS.md), [cultures](cultures/APP_CULTURES.md), [engagements](engagements/APP_ENGAGEMENTS.md), [finance](finance/APP_FINANCE.md), [interface](interface/APP_INTERFACE.md), [rapports](rapports/APP_RAPPORTS.md), [users](users/APP_USER.md) |
+| Le détail d'une app | `APP_<NOM>.md` à la racine de l'app : [cessions](cessions/APP_CESSIONS.md), [finance](finance/APP_FINANCE.md), [interface](interface/APP_INTERFACE.md), [rapports](rapports/APP_RAPPORTS.md), [users](users/APP_USER.md) |
 
 ## Correspondance avec le skill
 - Arborescence du skill, niveau léger, avec un dossier `docs/audits/` en plus (rapports figés et datés).

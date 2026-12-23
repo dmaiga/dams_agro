@@ -57,7 +57,7 @@ if HTTPS:
     SECURE_HSTS_SECONDS = 0
     SILENCED_SYSTEM_CHECKS = ["security.W004"]
 
-# Clé API pour l'authentification de DAMS Distribution sur /api/engagements/.
+# Clé API pour l'authentification de DAMS Distribution sur /api/v1/.
 # Configurée via variable d'environnement — jamais codée en dur.
 DAMS_DISTRIBUTION_API_KEY = os.getenv("DAMS_DISTRIBUTION_API_KEY", "")
 
@@ -86,8 +86,8 @@ REST_FRAMEWORK = {
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'API DAMS Agro',
-    'DESCRIPTION': "Lecture de la finance, des rapports, des cultures et des envois du champ ; engagements en "
-                   "lecture et écriture. Réservée à DAMS Distribution : en-tête X-Api-Key.",
+    'DESCRIPTION': "Lecture de la finance, des rapports et des envois du champ. "
+                   "Réservée à DAMS Distribution : en-tête X-Api-Key.",
     'VERSION': '1',
     'SERVE_INCLUDE_SCHEMA': False,
     'SERVE_PERMISSIONS': ['dams_champs.api_cle.HasDamsDistributionAPIKey'],
@@ -117,8 +117,6 @@ INSTALLED_APPS = [
     'users',
     'finance',
     'rapports',
-    'cultures',
-    'engagements',
     'cessions',
     'interface',
 ]

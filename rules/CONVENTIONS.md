@@ -10,14 +10,14 @@ Configuration choisie au démarrage, pas l'état du projet.
 - Lecteurs de la documentation : les agents de code entre les sessions et le propriétaire (à confirmer).
 - Niveau : léger. Type de projet : application web interne, monolithe Django avec interface téléphone (PWA), quelques utilisateurs (proposé le 22/12/2026, à confirmer). Criticité : moyenne, l'argent du champ s'y tient mais une panne courte se rattrape par une saisie différée (proposé, à confirmer).
 - Hébergement par environnement : production sur le **cPanel de LWS** (Apache et Passenger, sous-domaine d'un domaine partagé avec d'autres applications ; HTTPS, pas de HSTS), configuré dans cPanel, hors du dépôt. Développement : poste local, ports 8001 pour `dams_agro`, 8000 pour `dams` ; tests sur téléphone par Tailscale.
-- Données personnelles : oui (comptes et agents : nom, téléphone). API exposée : oui, réservée à `dams` par clé (en-tête `X-Api-Key`) sur tous les endpoints (lecture ; écriture des engagements). Tâches asynchrones : aucune. Réplication : non.
+- Données personnelles : oui (comptes et agents : nom, téléphone). API exposée : oui, réservée à `dams` par clé (en-tête `X-Api-Key`) sur tous les endpoints (lecture seule). Tâches asynchrones : aucune. Réplication : non.
 - Palier de supervision : minimal, `/health` public (200 si la base répond) à surveiller de l'extérieur (sonde de disponibilité gratuite) ; journaux de l'hébergement (cPanel), pas de journaux JSON (décision du 22/12/2026).
 
 ## Interface
 Règles générales : skill regles-ui. Couleurs nommées, choix et écarts : [INTERFACE.md](INTERFACE.md) ; gabarit et pièces communes : [interface/APP_INTERFACE.md](../interface/APP_INTERFACE.md).
 
 ## Objectif
-Tenir la vérité du champ (cultures, récoltes, argent du champ) et transmettre à DAMS Distribution ce qu'elle doit connaître, sans écriture comptable entre les deux sociétés. Le détail métier va dans [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md).
+Tenir la vérité du champ (ventes, dépenses, rapports, argent du champ) et transmettre à DAMS Distribution ce qu'elle doit connaître, sans écriture comptable entre les deux sociétés. Le détail métier va dans [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md).
 
 ## Socle technique
 - Configuration 12-factor : secrets et paramètres hors du code, démarrage refusé si une valeur obligatoire manque.

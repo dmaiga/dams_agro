@@ -35,8 +35,6 @@ urlpatterns = [
     path('users/', include('users.urls') ),
     path('finance/', include('finance.urls')),
     path('rapports/', include('rapports.urls')),
-    path('cultures/', include('cultures.urls')),
-    path('engagements/', include('engagements.urls')),
     path('cessions/', include('cessions.urls')),
 
     # API réservée à DAMS Distribution, version 1 (dams_champs/api_urls.py)

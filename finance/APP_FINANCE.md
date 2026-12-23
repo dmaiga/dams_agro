@@ -32,14 +32,12 @@ Les formulaires filtrent les catégories selon le type d'opération. Les ventes 
 | `produit_vendu` | FK `cessions.ProduitAgricole` | null, `PROTECT` ; vente seulement : liste unique des produits du champ, la même que pour les envois |
 | `quantity`, `unit_price` | DecimalField | null |
 | `amount` | DecimalField | `quantity × unit_price`, sauf si `is_manual_amount` |
-| `is_manual_amount` | BooleanField | montant saisi directement (dépense sans quantité, opération d'un engagement, ancienne correction au prix inconnu) |
+| `is_manual_amount` | BooleanField | montant saisi directement (dépense sans quantité, ancienne correction au prix inconnu) |
 | `operation_date` | DateField | |
 | `note` | TextField | blank |
 | `est_annulee`, `annulee_le`, `motif_annulation` | | annulation : l'opération reste visible et ne compte plus |
 | `created_at` | DateTimeField | auto |
 
-`est_generee` : opération créée par un engagement (`engagement_origine`, `remboursement_origine`) ; elle ne se
-modifie ni ne s'annule ici, et n'apparaît ni dans les ventes, ni dans les dépenses, ni dans l'historique.
 
 ### `HistoriqueOperation`
 
@@ -78,8 +76,7 @@ dans l'admin Django par le seul superadministrateur, jamais affiché au responsa
 Décisions du 21/12/2026 : une vente sur un seul écran, produit choisi dans une liste remplie à partir des ventes,
 nouveau produit possible, pas d'unité affichée, pas de contrôle de stock.
 
-- **Liste** `vente_list` (`/finance/ventes/`) : `services.ventes()`, soit les revenus saisis au champ (les avances
-  créées par un engagement n'en sont pas), annulées comprises et barrées ; recherche (`?q=`, produit, libellé,
+- **Liste** `vente_list` (`/finance/ventes/`) : `services.ventes()`, soit les revenus saisis au champ, annulées comprises et barrées ; recherche (`?q=`, produit, libellé,
   commentaire), filtre par mois (`?mois=2026-12`), 20 par page, total des ventes non annulées du filtre. Pastilles :
   Enregistrée, Corrigée (au moins une modification, hors reprise du produit), Prix à vérifier (prix unitaire
   inconnu), Produit à préciser, Annulée.

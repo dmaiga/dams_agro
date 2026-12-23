@@ -9,7 +9,6 @@ from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from cessions.models import ProduitAgricole
-from engagements.models import EngagementFinancier
 from finance.models import Categorie, HistoriqueOperation, Operation, ParametreFinancier
 from finance.services import MOTIF_REPRISE, totaux
 from users.models import User
@@ -340,11 +339,6 @@ class ListeDesVentesTests(_Base):
                                            date_action=reprise.created_at)
         Operation.objects.create(operation_type='depense', label='Essence', amount=Decimal('2000'),
                                  is_manual_amount=True, operation_date=date(2026, 12, 18), categorie=self.fonctionnement)
-        avance = Operation.objects.create(operation_type='revenu', label='Avance', amount=Decimal('50000'),
-                                          is_manual_amount=True, operation_date=date(2026, 12, 18))
-        EngagementFinancier.objects.create(nature=EngagementFinancier.NATURE_CHOICES[0][0], reference_superviseur='S',
-                                           montant_initial=Decimal('50000'), label='Avance',
-                                           date_engagement=date(2026, 12, 18), operation_generee=avance)
 
         reponse = self.client.get(reverse('vente_list'))
 
@@ -354,7 +348,6 @@ class ListeDesVentesTests(_Base):
         self.assertEqual((statuts[corrigee.pk], statuts[reprise.pk]), (1, 0))
         self.assertContains(reponse, 'Annulée')
         self.assertContains(reponse, 'Corrigée')
-        self.assertEqual(self.client.get(reverse('vente_detail', args=[avance.pk])).status_code, 404)
 
     def test_recherche_et_mois(self):
         concombre = _vente(operation_date=date(2026, 12, 18))

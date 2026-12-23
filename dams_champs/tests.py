@@ -6,8 +6,7 @@ from users.models import User
 
 LECTURES = (
     '/api/v1/dashboard/', '/api/v1/operations/', '/api/v1/categories/', '/api/v1/rapports/', '/api/v1/superviseurs/',
-    '/api/v1/cultures/', '/api/v1/cultures/rapports/', '/api/v1/cultures/connaissances/', '/api/v1/cessions/',
-    '/api/v1/cessions/dashboard/', '/api/v1/engagements/', '/api/v1/engagements/dashboard/',
+    '/api/v1/cessions/', '/api/v1/cessions/dashboard/',
 )
 
 

@@ -2,7 +2,7 @@
 // opérations de dams (theme/tailwind.config.js de ce dépôt-là). Seules les pages de l'interface téléphone l'emploient.
 const path = require('path');
 const racine = path.join(__dirname, '..');
-const apps = ['interface', 'users', 'finance', 'rapports', 'cessions', 'engagements'];
+const apps = ['interface', 'users', 'finance', 'rapports', 'cessions'];
 
 module.exports = {
   content: apps.flatMap(app => [
